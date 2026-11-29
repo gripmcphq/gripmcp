@@ -64,7 +64,7 @@ Paid plans (Creator, Operator and Fleet) are a separate plugin with more tools f
 
 - The endpoint is off until you switch it on, and it requires HTTPS.
 - Every tool checks the connected user's WordPress capabilities. GripMCP never grants a capability the user does not already have.
-- Deletions wait for your approval in your own WordPress admin, and an assistant can never approve its own request.
+- By default, deletions wait for your approval in your own WordPress admin, and an assistant can never approve its own request.
 - The assistant writes content, not code: a change that adds a script, embedded frame or event handler is refused.
 - Tokens are stored hashed, expire after 90 days by default, and work only at the GripMCP endpoint.
 - Passwords and API keys in other plugins' settings are shown to the assistant as `[redacted]`.
