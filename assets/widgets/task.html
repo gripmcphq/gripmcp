@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GripMCP progress</title>
+<style>
+/* Colours come from the host's style variables (Claude passes them in
+   hostContext.styles.variables); the --fb-* values are only fallbacks for
+   hosts that pass none. The background stays transparent so the card sits in
+   the conversation rather than on top of it. */
+:root{
+  color-scheme:light dark;
+  --fb-t1:#141413; --fb-t2:#3d3d3a; --fb-t3:#73726c;
+  --fb-line:rgba(31,30,29,.15); --fb-soft:#f5f4ed;
+  --fb-ok:#265b19; --fb-okbg:#e9f1dc; --fb-bad:#7f2c28; --fb-badbg:#f7ecec;
+  --fb-warn:#5a4815; --fb-warnbg:#f6eedf; --fb-inv:#141413; --fb-invt:#ffffff;
+  --brand:#3858e9; --brand-soft:rgba(56,88,233,.12);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --fb-t1:#faf9f5; --fb-t2:#c2c0b6; --fb-t3:#9c9a92;
+    --fb-line:rgba(222,220,209,.15); --fb-soft:#262624;
+    --fb-ok:#7ab948; --fb-okbg:#1b4614; --fb-bad:#ee8884; --fb-badbg:#602a28;
+    --fb-warn:#d1a041; --fb-warnbg:#483a0f; --fb-inv:#faf9f5; --fb-invt:#141413;
+    --brand:#8ea2ff; --brand-soft:rgba(142,162,255,.16);
+  }
+}
+:root[data-theme="dark"]{
+  --fb-t1:#faf9f5; --fb-t2:#c2c0b6; --fb-t3:#9c9a92;
+  --fb-line:rgba(222,220,209,.15); --fb-soft:#262624;
+  --fb-ok:#7ab948; --fb-okbg:#1b4614; --fb-bad:#ee8884; --fb-badbg:#602a28;
+  --fb-warn:#d1a041; --fb-warnbg:#483a0f; --fb-inv:#faf9f5; --fb-invt:#141413;
+  --brand:#8ea2ff; --brand-soft:rgba(142,162,255,.16);
+}
+:root{
+  --t1:var(--color-text-primary,var(--fb-t1));
+  --t2:var(--color-text-secondary,var(--fb-t2));
+  --t3:var(--color-text-tertiary,var(--fb-t3));
+  --line:var(--color-border-tertiary,var(--fb-line));
+  --soft:var(--color-background-secondary,var(--fb-soft));
+  --ok:var(--color-text-success,var(--fb-ok)); --okbg:var(--color-background-success,var(--fb-okbg));
+  --bad:var(--color-text-danger,var(--fb-bad)); --badbg:var(--color-background-danger,var(--fb-badbg));
+  --warn:var(--color-text-warning,var(--fb-warn)); --warnbg:var(--color-background-warning,var(--fb-warnbg));
+  --inv:var(--color-background-inverse,var(--fb-inv)); --invt:var(--color-text-inverse,var(--fb-invt));
+  --r:var(--border-radius-xl,12px); --r-sm:var(--border-radius-md,8px);
+  --bw:var(--border-width-regular,1px);
+  --font:var(--font-sans,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif);
+}
+
+*{box-sizing:border-box}
+/* No inner scrolling: the frame is sized to the card (see resized()), and a
+   scrollbar flashing while the host catches up looks broken. */
+html,body{margin:0;background:transparent;overflow:hidden}
+body{font:14px/1.45 var(--font);color:var(--t1);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+[hidden]{display:none !important}
+
+.app{border:var(--bw) solid var(--line);border-radius:var(--r);padding:14px 16px 14px}
+
+.head{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--t3);margin-bottom:12px}
+.logo{width:18px;height:18px;flex:none;display:block}
+.head b{font-weight:600;color:var(--t2)}
+.head .site{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.top{display:flex;gap:12px;align-items:flex-start}
+.badge{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand)}
+.badge svg{width:17px;height:17px}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+.badge.bad{background:var(--badbg);color:var(--bad)}
+.badge.warn{background:var(--warnbg);color:var(--warn)}
+.badge.mute{background:var(--soft);color:var(--t3)}
+.titles{min-width:0;flex:1}
+h1{margin:0;font-size:15px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.meta{margin:2px 0 0;font-size:12.5px;color:var(--t3);font-variant-numeric:tabular-nums}
+
+.bar{height:2px;border-radius:2px;background:var(--line);margin:12px 0 2px;overflow:hidden;position:relative}
+.bar::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;border-radius:2px;background:var(--brand);animation:slide 1.5s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+
+.result{margin-top:12px;background:var(--soft);border-radius:var(--r-sm);padding:12px 14px}
+.result.bad{background:var(--badbg)}
+.summary{margin:0;font-size:14px;color:var(--t1);word-break:break-word}
+.result.bad .summary{color:var(--bad)}
+.hl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px 16px;margin:10px 0 0;padding:0}
+.hl div{min-width:0}
+.hl dt{font-size:12px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hl dd{margin:1px 0 0;font-size:15px;font-weight:600;color:var(--t1);word-break:break-word}
+
+.approval{margin-top:12px;background:var(--warnbg);border-radius:var(--r-sm);padding:12px 14px}
+.approval p{margin:0 0 8px;font-size:13px;color:var(--warn)}
+.link{display:flex;border:var(--bw) solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--color-background-primary,transparent)}
+.link input{flex:1;min-width:0;border:0;background:transparent;color:var(--t1);padding:8px 10px;font:12.5px/1.3 var(--font-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);outline:none;text-overflow:ellipsis}
+.link button{flex:none;border:0;padding:0 14px;background:var(--inv);color:var(--invt);font-size:13px;font-weight:600;cursor:pointer}
+
+.steps{list-style:none;margin:12px 0 0;padding:0}
+.steps li{display:grid;grid-template-columns:18px 1fr auto;gap:10px;padding:8px 0;border-top:var(--bw) solid var(--line);align-items:start}
+.steps li:first-child{border-top:0;padding-top:2px}
+.si{width:18px;height:18px;display:grid;place-items:center;margin-top:1px}
+.si svg{width:15px;height:15px}
+.si.done{color:var(--ok)} .si.failed{color:var(--bad)} .si.waiting{color:var(--warn)} .si.running{color:var(--brand)}
+.sl{min-width:0}
+.sl .what{font-size:13.5px;font-weight:500;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl .what span{font-weight:400;color:var(--t3)}
+.sl .res{font-size:12.5px;color:var(--t2);margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.sl .res.bad{color:var(--bad)}
+.st{font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:1px}
+.skel{display:block;height:10px;border-radius:5px;background:var(--line);margin:4px 0;animation:pulse 1.4s ease-in-out infinite}
+.skel.w2{width:55%}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.more{margin:2px 0 0;border:0;background:transparent;color:var(--t3);font-size:12.5px;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.more:hover{color:var(--t1)}
+
+.tip{margin-top:12px;border:var(--bw) solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+.tip .lab{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--brand)}
+.tip .lab svg{width:12px;height:12px}
+.tip .nav{margin-left:auto;display:flex;align-items:center;gap:2px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--t3)}
+.tip .nav button{border:0;background:transparent;color:var(--t3);width:24px;height:24px;border-radius:6px;cursor:pointer;display:grid;place-items:center}
+.tip .nav button:hover{background:var(--soft);color:var(--t1)}
+.tip .nav svg{width:13px;height:13px}
+.tip .body{transition:opacity .2s ease}
+.tip .body.out{opacity:0}
+.tip h2{margin:4px 0 1px;font-size:13.5px;font-weight:600}
+.tip p{margin:0;font-size:13px;color:var(--t2)}
+.tip .ask{margin-top:4px;font-size:12.5px;color:var(--t3)}
+.tip .ask q{color:var(--t1)}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.btn{border:var(--bw) solid var(--line);background:transparent;border-radius:var(--r-sm);padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--t1)}
+.btn.primary{background:var(--inv);border-color:var(--inv);color:var(--invt)}
+.chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:var(--bw) solid var(--line);background:transparent;border-radius:999px;padding:6px 12px 6px 10px;font-size:13px;cursor:pointer;color:var(--t1);text-align:left}
+.chip svg{width:12px;height:12px;flex:none;color:var(--brand)}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip:hover,.btn:hover{border-color:var(--t3)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+.note{margin:10px 0 0;font-size:12.5px;color:var(--t3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.spin{animation:spin 1s linear infinite;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.app.compact .bar,.app.compact .steps,.app.compact .more,.app.compact .tip,.app.compact .actions{display:none !important}
+
+@media (prefers-reduced-motion:reduce){
+  .spin,.bar::after,.skel{animation:none}
+  .bar::after{width:100%;opacity:.35}
+  .tip .body{transition:none}
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="head">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="gmcp-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c8dff"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+      <rect x="4" y="4" width="92" height="92" rx="26" fill="url(#gmcp-g)"/>
+      <g fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M69 36 A24 24 0 1 0 69 64"/><path d="M50 50 H63"/></g>
+      <rect x="63" y="39" width="10" height="22" rx="5" fill="#fff"/>
+      <g fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"><path d="M73 44.5 H87"/><path d="M73 55.5 H87"/></g>
+    </svg>
+    <b>GripMCP</b>
+    <span class="site" id="site"></span>
+  </div>
+
+  <div class="top">
+    <div class="badge" id="badge" aria-hidden="true"></div>
+    <div class="titles">
+      <h1 id="title">Starting…</h1>
+      <p class="meta" id="meta" aria-live="polite">Getting started</p>
+    </div>
+  </div>
+  <div class="bar" id="bar" role="progressbar" aria-label="Working"></div>
+
+  <section class="result" id="result" hidden>
+    <p class="summary" id="summary"></p>
+    <dl class="hl" id="hl" hidden></dl>
+  </section>
+
+  <section class="approval" id="approval" hidden>
+    <p>Waiting for your approval. Nothing has changed yet. Paste this link into the browser where you are signed in to WordPress and approve it there.</p>
+    <div class="link">
+      <input id="approvalUrl" type="text" readonly aria-label="Approval link" spellcheck="false">
+      <button type="button" id="copy">Copy link</button>
+    </div>
+  </section>
+
+  <ol class="steps" id="steps"></ol>
+  <button type="button" class="more" id="more" hidden></button>
+
+  <section class="tip" id="tip" hidden>
+    <div class="lab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+      <span id="tipLabel">While you wait</span>
+      <span class="nav">
+        <span id="tipCount"></span>
+        <button type="button" id="tipPrev" aria-label="Previous tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button type="button" id="tipNext" aria-label="Next tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+      </span>
+    </div>
+    <div class="body" id="tipBody">
+      <h2 id="tipTitle"></h2>
+      <p id="tipText"></p>
+      <p class="ask">Try asking: <q id="tipAsk"></q></p>
+    </div>
+  </section>
+
+  <div class="actions" id="actions" hidden></div>
+  <p class="note" id="note" hidden></p>
+  <span class="sr" id="status" role="status" aria-live="polite"></span>
+</main>
+
+<!-- gripmcp:plan-tips -->
+<script>
+(function () {
+  var el = function (id) { return document.getElementById(id); };
+  var root = document.documentElement;
+
+  /* ---- tips -------------------------------------------------------------
+     Grouped by the kind of work in the task, so a store task gets store tips
+     and a theme task theme tips. These describe what every GripMCP plan can
+     do; tips for tools a plan adds arrive in the gripmcp-plan-tips JSON
+     (served in place of the marker above this script), only for the tools
+     this site can use. A family with no tips falls back to the general ones. */
+
+  var TIPS = {
+    themes: [
+      { t: 'See what visitors see', d: 'The finished HTML of any page on your site can be fetched to confirm a change actually shows.', a: 'Check the homepage after this change' }
+    ],
+    plugins: [
+      { t: 'Crashes are remembered', d: 'Your site keeps its latest fatal errors even with no log running, so a blank page can be explained.', a: 'Why did my site go blank?' }
+    ],
+    media: [
+      { t: 'Upload from your computer', d: 'Ask to upload an image and you get a drag-and-drop panel or a secure link. Nothing is added until you approve it.', a: 'I want to upload some images' },
+      { t: 'Put it straight on the page', d: 'Images already in the library can be placed into any post or page, next to the text you choose.', a: 'Add this image to my About page after the first paragraph' },
+      { t: 'Not just images', d: 'PDFs, audio and video can be added too, whatever file types your site allows.', a: 'Upload this PDF and link it on the Downloads page' },
+      { t: 'Set featured images', d: 'An image can be uploaded and set as a post’s featured image in one step.', a: 'Use this image as the featured image for my latest post' }
+    ],
+    debug: [
+      { t: 'Crashes are remembered', d: 'Your site keeps its latest fatal errors even when no log is running, so a blank page can be explained.', a: 'Have there been any crashes recently?' },
+      { t: 'Find stuck scheduled jobs', d: 'WP-Cron events can be listed with their next run time to spot jobs that are overdue.', a: 'Are any scheduled tasks stuck?' },
+      { t: 'What is allowed here', d: 'Ask which actions this connection can perform, and for anything blocked, exactly why.', a: 'What can you do on this site, and what is blocked?' }
+    ],
+    abilities: [
+      { t: 'Plugins that speak for themselves', d: 'Plugins can publish what they do through the WordPress Abilities API, such as forms, SEO, memberships and bookings.', a: 'What abilities do my plugins offer?' }
+    ],
+    content: [
+      { t: 'Edits that touch only what you mean', d: 'A small text change in a post replaces just that passage, so nothing else in the post can be lost.', a: 'Fix the typo in the second paragraph of my About page' },
+      { t: 'Every page has a history', d: 'Posts and pages can be put back to an earlier revision, and the current version is saved first.', a: 'Show me the revisions of my homepage' },
+      { t: 'Menus without the menu screen', d: 'Navigation menus can be created or changed and assigned to a theme location from the chat.', a: 'Add a Contact link to my main menu' },
+      { t: 'SEO fields too', d: 'Custom fields set by SEO and page-builder plugins can be read and updated for any post.', a: 'Show the SEO title of my homepage' }
+    ],
+    general: [
+      { t: 'Risky actions can wait for you', d: 'Set destructive actions to "Ask me first" in GripMCP settings, and each one is held until you approve it in WordPress.', a: 'What is waiting for my approval?' },
+      { t: 'Know what is allowed', d: 'Ask which actions this connection can perform, and for anything blocked, exactly why.', a: 'What can you do on this site?' }
+    ]
+  };
+
+  // A plan's own tips, added after the ones above. Anything that is not a
+  // list of { t, d, a } strings is left out, so a bad block never breaks
+  // the card.
+  (function () {
+    var node = document.getElementById('gripmcp-plan-tips');
+    var extra = null;
+    if (!node) return;
+    try { extra = JSON.parse(node.textContent || '{}'); } catch (e) { return; }
+    if (!extra || typeof extra !== 'object') return;
+    Object.keys(extra).forEach(function (fam) {
+      if (!/^[a-z]+$/.test(fam) || !Array.isArray(extra[fam])) return;
+      var list = extra[fam].filter(function (tip) {
+        return tip && typeof tip.t === 'string' && typeof tip.d === 'string' && typeof tip.a === 'string';
+      });
+      if (list.length) TIPS[fam] = (Object.prototype.hasOwnProperty.call(TIPS, fam) ? TIPS[fam] : []).concat(list);
+    });
+  })();
+
+  function familyOfTool(tool) {
+    if (/^wc_/.test(tool)) return 'woo';
+    if (/^wp_(theme_draft|themes_)/.test(tool)) return 'themes';
+    if (/^wp_plugins_/.test(tool)) return 'plugins';
+    if (/^wp_(search_replace|db_)/.test(tool)) return 'database';
+    if (/^wp_media_/.test(tool)) return 'media';
+    if (/^wp_files_/.test(tool)) return 'files';
+    if (/^wp_(page_html|debug_|site_health|cron_|capabilities_|connection_|cache_)/.test(tool)) return 'debug';
+    if (/^wp_cli/.test(tool)) return 'cli';
+    if (/^wp_(abilities_|rest_request)/.test(tool)) return 'abilities';
+    if (/^wp_(elementor_|builder_)/.test(tool)) return 'builders';
+    if (/^wp_(posts_|revisions_|meta_|terms_|menus_|comments_|users_|content_types)/.test(tool)) return 'content';
+    return '';
+  }
+
+  function familyOfTitle(title) {
+    var t = String(title || '').toLowerCase();
+    if (/(sale|order|product|coupon|customer|refund|store|shop|woo)/.test(t)) return 'woo';
+    if (/plugin/.test(t)) return 'plugins';
+    if (/(theme|design|header|footer|style|css|colour|color|font)/.test(t)) return 'themes';
+    if (/(replace|domain|database|migrat)/.test(t)) return 'database';
+    if (/(image|photo|media|upload|logo|pdf)/.test(t)) return 'media';
+    if (/(error|broken|blank|crash|debug|health|slow)/.test(t)) return 'debug';
+    if (/(elementor|divi|wpbakery|builder|layout)/.test(t)) return 'builders';
+    if (/(post|page|menu|categor|tag|comment|user|seo)/.test(t)) return 'content';
+    return 'general';
+  }
+
+  /* ---- state ------------------------------------------------------------ */
+
+  var task = null;          // latest snapshot from the server
+  var taskId = '';
+  var argsTitle = '';
+  var skew = 0;             // server clock minus client clock, seconds
+  var mountedAt = Date.now();
+  var pollTimer = 0, clockTimer = 0, tipTimer = 0;
+  var stopped = false;
+  var showAll = false;
+  var tipFamily = '', tipList = [], tipAt = 0, tipPaused = false;
+  var lastH = 0;
+
+  function nowS() { return Date.now() / 1000 + skew; }
+
+  function fmtDur(s) {
+    s = Math.max(0, Math.round(s));
+    if (s < 60) return s + 's';
+    var m = Math.floor(s / 60);
+    return m + 'm ' + (s % 60) + 's';
+  }
+
+  function fmtMs(ms) {
+    if (!ms || ms < 300) return '';
+    if (ms < 10000) return (ms / 1000).toFixed(1) + 's';
+    return fmtDur(ms / 1000);
+  }
+
+  function hash(str) {
+    var h = 0;
+    for (var i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
+    return Math.abs(h);
+  }
+
+  /* ---- icons ------------------------------------------------------------ */
+
+  var ICON = {
+    spin: '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 12h12"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+  };
+
+  /* ---- rendering -------------------------------------------------------- */
+
+  function setBadge(kind) {
+    var b = el('badge');
+    b.className = 'badge' + (kind === 'run' ? '' : ' ' + kind);
+    b.innerHTML = kind === 'ok' ? ICON.ok : kind === 'bad' ? ICON.bad : kind === 'warn' ? ICON.lock : kind === 'mute' ? ICON.dash : ICON.spin;
+  }
+
+  // The most recent call still held for approval, wherever it sits: the
+  // assistant keeps checking on it meanwhile, and those checks are steps too,
+  // but the person still needs the link until the call has run.
+  function waitingStep() {
+    if (!task) return null;
+    for (var i = task.steps.length - 1; i >= 0; i--) {
+      var s = task.steps[i];
+      if (s.status === 'waiting' && s.link) return s;
+    }
+    return null;
+  }
+
+  function runningStep() {
+    var found = null;
+    if (task) task.steps.forEach(function (s) { if (s.status === 'running') found = s; });
+    return found;
+  }
+
+  function render() {
+    var title = (task && task.title) || argsTitle || 'Starting…';
+    el('title').textContent = title;
+    if (task && task.site) el('site').textContent = task.site;
+
+    var app = el('app');
+    var phase = task ? task.phase : 'starting';
+    var busy = phase === 'starting' || phase === 'working' || phase === 'thinking';
+    var wait = busy ? waitingStep() : null;
+
+    app.classList.toggle('compact', phase === 'superseded');
+
+    // Header badge and status line.
+    if (phase === 'superseded') setBadge('mute');
+    else if (phase === 'failed') setBadge('bad');
+    else if (phase === 'done') setBadge('ok');
+    else if (wait && !runningStep()) setBadge('warn');
+    else setBadge('run');
+
+    renderMeta();
+
+    el('bar').hidden = !busy || (!!wait && !runningStep());
+
+    // Outcome.
+    var res = task && task.result;
+    var box = el('result');
+    if ((phase === 'done' || phase === 'failed') && res && res.summary) {
+      box.hidden = false;
+      box.className = 'result' + (phase === 'failed' ? ' bad' : '');
+      el('summary').textContent = res.summary;
+      var hl = el('hl');
+      hl.textContent = '';
+      (res.highlights || []).slice(0, 5).forEach(function (h) {
+        var d = document.createElement('div');
+        var dt = document.createElement('dt'); dt.textContent = h.label;
+        var dd = document.createElement('dd'); dd.textContent = h.value;
+        d.appendChild(dt); d.appendChild(dd); hl.appendChild(d);
+      });
+      hl.hidden = !hl.childNodes.length;
+    } else {
+      box.hidden = true;
+    }
+
+    // Approval hand-off for a held step.
+    el('approval').hidden = !wait;
+    if (wait && el('approvalUrl').value !== wait.link) el('approvalUrl').value = wait.link;
+
+    renderSteps(phase, busy);
+    renderTip(phase, busy);
+    renderActions(phase);
+
+    var note = el('note');
+    if (phase === 'superseded') {
+      note.hidden = false;
+      note.textContent = 'Replaced by a newer card for the same request.';
+    } else if (phase === 'done' && task && task.auto_finished && !(res && res.summary)) {
+      note.hidden = false;
+      note.textContent = 'Finished. The assistant’s reply has the full answer.';
+    } else if (!note.dataset.sticky) {
+      note.hidden = true;
+    }
+
+    resized();
+  }
+
+  function renderMeta() {
+    var phase = task ? task.phase : 'starting';
+    var n = task ? task.steps_total : 0;
+    var steps = n === 1 ? '1 step' : n + ' steps';
+    var meta;
+
+    if (!task) {
+      meta = 'Getting started';
+    } else if (phase === 'superseded') {
+      meta = 'Replaced';
+    } else if (phase === 'done' || phase === 'failed') {
+      var end = task.finished_at || task.updated_at;
+      meta = (phase === 'done' ? 'Done' : 'Could not finish') + (n ? ' · ' + steps : '') + ' · ' + fmtDur(end - task.started_at);
+    } else if (waitingStep() && !runningStep()) {
+      meta = 'Waiting for your approval';
+    } else {
+      var running = runningStep();
+      var head = running ? running.label : (phase === 'starting' ? 'Getting started' : 'Working');
+      meta = head + (n ? ' · ' + steps : '') + ' · ' + fmtDur(nowS() - task.started_at);
+    }
+
+    if (el('meta').textContent !== meta) el('meta').textContent = meta;
+  }
+
+  function renderSteps(phase, busy) {
+    var list = el('steps');
+    list.textContent = '';
+    var steps = task ? task.steps : [];
+
+    if (!steps.length) {
+      if (busy) {
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="si running">' + ICON.spin + '</span><span class="sl"><span class="skel"></span><span class="skel w2"></span></span><span class="st"></span>';
+        list.appendChild(li);
+      }
+      el('more').hidden = true;
+      return;
+    }
+
+    var limit = busy ? 4 : 3;
+    var shown = showAll ? steps : steps.slice(-limit);
+    var hidden = (task.steps_total || steps.length) - shown.length;
+
+    shown.forEach(function (s) {
+      var li = document.createElement('li');
+
+      var icon = document.createElement('span');
+      icon.className = 'si ' + s.status;
+      icon.innerHTML = s.status === 'running' ? ICON.spin : s.status === 'done' ? ICON.ok : s.status === 'failed' ? ICON.bad : ICON.lock;
+
+      var body = document.createElement('span');
+      body.className = 'sl';
+      var what = document.createElement('div');
+      what.className = 'what';
+      what.textContent = s.label;
+      if (s.detail) {
+        var det = document.createElement('span');
+        det.textContent = ' · ' + s.detail;
+        what.appendChild(det);
+      }
+      if (s.times > 1) {
+        var rep = document.createElement('span');
+        rep.textContent = ' · ×' + s.times;
+        what.appendChild(rep);
+      }
+      body.appendChild(what);
+
+      var text = s.status === 'running' ? 'Running…' : s.summary;
+      if (text) {
+        var res = document.createElement('div');
+        res.className = 'res' + (s.status === 'failed' ? ' bad' : '');
+        res.textContent = text;
+        body.appendChild(res);
+      }
+
+      var time = document.createElement('span');
+      time.className = 'st';
+      time.textContent = fmtMs(s.ms);
+
+      li.appendChild(icon); li.appendChild(body); li.appendChild(time);
+      list.appendChild(li);
+    });
+
+    var more = el('more');
+    if (hidden > 0 && !showAll) {
+      more.hidden = false;
+      more.textContent = hidden === 1 ? 'Show 1 earlier step' : 'Show ' + hidden + ' earlier steps';
+    } else if (showAll && steps.length > limit) {
+      more.hidden = false;
+      more.textContent = 'Show fewer steps';
+    } else {
+      more.hidden = true;
+    }
+  }
+
+  el('more').addEventListener('click', function () { showAll = !showAll; render(); });
+
+  /* ---- tips ------------------------------------------------------------- */
+
+  function currentFamily() {
+    var fam = '';
+    if (task) {
+      for (var i = task.steps.length - 1; i >= 0 && !fam; i--) fam = familyOfTool(task.steps[i].tool);
+    }
+    return fam || familyOfTitle((task && task.title) || argsTitle);
+  }
+
+  function renderTip(phase, busy) {
+    var tip = el('tip');
+    if (phase === 'superseded' || (!busy && phase !== 'done' && phase !== 'failed')) { tip.hidden = true; return; }
+
+    var fam = currentFamily();
+    if (fam !== tipFamily) {
+      tipFamily = fam;
+      tipList = TIPS[fam] || TIPS.general;
+      tipAt = hash((taskId || argsTitle) + fam) % tipList.length;
+      paintTip(false);
+    }
+
+    el('tipLabel').textContent = busy ? 'While you wait' : 'Did you know';
+    tip.hidden = false;
+
+    if (busy && !tipTimer) {
+      tipTimer = setInterval(function () { if (!tipPaused) stepTip(1); }, 7000);
+    } else if (!busy && tipTimer) {
+      clearInterval(tipTimer); tipTimer = 0;
+    }
+  }
+
+  function paintTip(fade) {
+    var t = tipList[tipAt];
+    var apply = function () {
+      el('tipTitle').textContent = t.t;
+      el('tipText').textContent = t.d;
+      el('tipAsk').textContent = t.a;
+      el('tipCount').textContent = (tipAt + 1) + ' / ' + tipList.length;
+      el('tipBody').classList.remove('out');
+    };
+    if (!fade) { apply(); return; }
+    el('tipBody').classList.add('out');
+    setTimeout(function () { apply(); resized(); }, 200);
+  }
+
+  function stepTip(d) {
+    if (!tipList.length) return;
+    tipAt = (tipAt + d + tipList.length) % tipList.length;
+    paintTip(true);
+  }
+
+  el('tipPrev').addEventListener('click', function () { stepTip(-1); });
+  el('tipNext').addEventListener('click', function () { stepTip(1); });
+  el('tip').addEventListener('mouseenter', function () { tipPaused = true; });
+  el('tip').addEventListener('mouseleave', function () { tipPaused = false; });
+  el('tip').addEventListener('focusin', function () { tipPaused = true; });
+  el('tip').addEventListener('focusout', function () { tipPaused = false; });
+
+  /* ---- actions: links and a follow-up, only when the assistant gave them - */
+
+  function renderActions(phase) {
+    var box = el('actions');
+    var res = task && task.result;
+    box.textContent = '';
+
+    if ((phase === 'done' || phase === 'failed') && res) {
+      (res.links || []).slice(0, 2).forEach(function (l, i) {
+        if (!/^https?:\/\//i.test(l.url)) return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn' + (i === 0 ? ' primary' : '');
+        b.textContent = l.label;
+        b.addEventListener('click', function () { openLink(l.url); });
+        box.appendChild(b);
+      });
+      if (res.next) {
+        var c = document.createElement('button');
+        c.type = 'button';
+        c.className = 'chip';
+        c.innerHTML = ICON.arrow;
+        var s = document.createElement('span');
+        s.textContent = res.next;
+        c.appendChild(s);
+        c.addEventListener('click', function () { sendPrompt(res.next, s); });
+        box.appendChild(c);
+      }
+    }
+
+    box.hidden = !box.childNodes.length;
+  }
+
+  /* ---- host bridge (MCP Apps: JSON-RPC over postMessage) ---------------- */
+
+  var rpcId = 0, pending = {};
+
+  function send(msg) { try { parent.postMessage(msg, '*'); } catch (e) {} }
+
+  function request(method, params, timeout) {
+    return new Promise(function (resolve, reject) {
+      var id = ++rpcId;
+      pending[id] = { resolve: resolve, reject: reject };
+      send({ jsonrpc: '2.0', id: id, method: method, params: params || {} });
+      setTimeout(function () {
+        if (pending[id]) { delete pending[id]; reject(new Error('timeout')); }
+      }, timeout || 15000);
+    });
+  }
+
+  function notify(method, params) { send({ jsonrpc: '2.0', method: method, params: params || {} }); }
+
+  function reply(id, result) { send({ jsonrpc: '2.0', id: id, result: result }); }
+
+  function openLink(url) {
+    request('ui/open-link', { url: url }, 8000).catch(function () {
+      try { window.open(url, '_blank', 'noopener'); } catch (e) {}
+    });
+  }
+
+  function sendPrompt(text, label) {
+    request('ui/message', { role: 'user', content: [{ type: 'text', text: text }] }, 8000).then(function () {
+      el('status').textContent = 'Sent to the chat';
+    }).catch(function () {
+      copyText(text, function (ok) {
+        if (!ok) return;
+        var was = label.textContent;
+        label.textContent = 'Copied — paste it into the chat';
+        setTimeout(function () { label.textContent = was; }, 2200);
+      });
+    });
+  }
+
+  function copyText(text, done) {
+    var legacy = function () {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done(ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, legacy);
+    } else { legacy(); }
+  }
+
+  el('copy').addEventListener('click', function () {
+    var input = el('approvalUrl');
+    copyText(input.value, function (ok) {
+      el('copy').textContent = ok ? 'Copied' : 'Press Ctrl+C';
+      if (!ok) { input.focus(); input.select(); }
+      setTimeout(function () { el('copy').textContent = 'Copy link'; }, ok ? 1800 : 4000);
+    });
+  });
+  el('approvalUrl').addEventListener('focus', function () { this.select(); });
+
+  // A host may pass a tool's data as structuredContent, or only as text in
+  // which the JSON follows a one-line summary.
+  function dataOf(result) {
+    if (!result) return null;
+    if (result.structuredContent && typeof result.structuredContent === 'object') return result.structuredContent;
+    var blocks = result.content || [];
+    for (var i = 0; i < blocks.length; i++) {
+      if (blocks[i] && blocks[i].type === 'text' && blocks[i].text) {
+        var text = String(blocks[i].text);
+        var at = text.charAt(0) === '{' ? 0 : text.indexOf('\n\n{');
+        if (at < 0) return null;
+        try { return JSON.parse(text.slice(at).trim()); } catch (e) { return null; }
+      }
+    }
+    return null;
+  }
+
+  function accept(snap) {
+    if (!snap || !snap.task_id || !Array.isArray(snap.steps)) return false;
+    taskId = snap.task_id;
+    if (typeof snap.now === 'number') skew = snap.now - Date.now() / 1000;
+    task = snap;
+    return true;
+  }
+
+  /* ---- polling ----------------------------------------------------------
+     The card keeps itself current by calling wp_task_status through the
+     host. Quick while work is running, slower as it drags on, and it stops
+     once the task is finished (or after a quarter of an hour).            */
+
+  function nextDelay() {
+    var age = (Date.now() - mountedAt) / 1000;
+    if (age > 900) return 0;
+    if (task && task.phase === 'done' && task.auto_finished) {
+      return nowS() < task.reopen_until ? 8000 : 0;
+    }
+    if (task && (task.phase === 'done' || task.phase === 'failed' || task.phase === 'superseded')) return 0;
+    var base = age < 45 ? 1500 : age < 180 ? 2500 : 5000;
+    return document.hidden ? Math.max(base, 6000) : base;
+  }
+
+  function schedule() {
+    clearTimeout(pollTimer);
+    if (stopped || !taskId) return;
+    var d = nextDelay();
+    if (!d) { stopClock(); return; }
+    pollTimer = setTimeout(poll, d);
+  }
+
+  var failures = 0;
+
+  function poll() {
+    request('tools/call', { name: 'wp_task_status', arguments: { task_id: taskId } }).then(function (result) {
+      failures = 0;
+      if (result && result.isError) {
+        var gone = dataOf(result) === null;
+        if (gone) {
+          stopped = true;
+          showNote('This card’s details are no longer kept on the site.');
+          if (task) { task.phase = task.phase === 'starting' || task.phase === 'working' || task.phase === 'thinking' ? 'done' : task.phase; render(); }
+          return;
+        }
+      }
+      if (accept(dataOf(result))) render();
+      schedule();
+    }).catch(function () {
+      failures++;
+      if (failures >= 4) {
+        stopped = true;
+        showNote('Live updates are not available here. The assistant’s reply has the result.');
+        return;
+      }
+      schedule();
+    });
+  }
+
+  function showNote(text) {
+    var note = el('note');
+    note.dataset.sticky = '1';
+    note.textContent = text;
+    note.hidden = false;
+    resized();
+  }
+
+  function startClock() {
+    if (clockTimer) return;
+    clockTimer = setInterval(function () {
+      if (task && (task.phase === 'working' || task.phase === 'thinking' || task.phase === 'starting')) renderMeta();
+    }, 1000);
+  }
+
+  function stopClock() { clearInterval(clockTimer); clockTimer = 0; }
+
+  /* ---- sizing -----------------------------------------------------------
+     Claude sizes the frame from <html>'s inline height and does not act on
+     size-changed; other hosts use the notification. The height is measured
+     from the card itself so setting it never feeds back into the reading.  */
+
+  function resized() {
+    var app = el('app');
+    var h = Math.ceil(app.getBoundingClientRect().height);
+    if (!h || h === lastH) return;
+    lastH = h;
+    root.style.height = h + 'px';
+    notify('ui/notifications/size-changed', { width: Math.ceil(document.body.getBoundingClientRect().width), height: h });
+  }
+
+  if (window.ResizeObserver) new ResizeObserver(resized).observe(el('app'));
+
+  /* ---- host context: theme, style variables, fonts ---------------------- */
+
+  var fontsDone = false;
+
+  function applyHost(ctx) {
+    if (!ctx) return;
+    if (ctx.theme === 'light' || ctx.theme === 'dark') {
+      root.setAttribute('data-theme', ctx.theme);
+      root.style.colorScheme = ctx.theme;
+    }
+    var styles = ctx.styles || {};
+    var vars = styles.variables;
+    if (vars && typeof vars === 'object') {
+      Object.keys(vars).forEach(function (k) {
+        var v = vars[k];
+        if (typeof v !== 'string' || !v) return;
+        var name = k.indexOf('--') === 0 ? k : '--' + k;
+        if (/^--[a-z0-9-]+$/i.test(name)) root.style.setProperty(name, v);
+      });
+    }
+    if (!fontsDone && styles.css && typeof styles.css.fonts === 'string' && styles.css.fonts) {
+      var s = document.createElement('style');
+      s.textContent = styles.css.fonts;
+      document.head.appendChild(s);
+      fontsDone = true;
+    }
+  }
+
+  /* ---- messages from the host ------------------------------------------ */
+
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d || d.jsonrpc !== '2.0') return;
+
+    if (d.id !== undefined && d.id !== null && !d.method && pending[d.id]) {
+      var p = pending[d.id]; delete pending[d.id];
+      if (d.error) p.reject(d.error); else p.resolve(d.result);
+      return;
+    }
+
+    // Requests from the host need an answer even when there is nothing to do.
+    if (d.method && d.id !== undefined && d.id !== null) {
+      if (d.method === 'ui/resource-teardown') { stopped = true; clearTimeout(pollTimer); stopClock(); }
+      if (d.method === 'ping' || d.method === 'ui/resource-teardown') { reply(d.id, {}); return; }
+      send({ jsonrpc: '2.0', id: d.id, error: { code: -32601, message: 'Method not found' } });
+      return;
+    }
+
+    var params = d.params || {};
+    if (d.method === 'ui/notifications/tool-input') {
+      var a = params.arguments || {};
+      if (typeof a.title === 'string' && !task) { argsTitle = a.title; render(); }
+    } else if (d.method === 'ui/notifications/tool-result') {
+      onStartResult(params);
+    } else if (d.method === 'ui/notifications/host-context-changed') {
+      applyHost(params);
+    } else if (d.method === 'ui/notifications/tool-cancelled') {
+      if (!task) { showNote('This was cancelled before it started.'); stopped = true; }
+    }
+  });
+
+  var started = false;
+
+  function onStartResult(result) {
+    if (started) return;
+    if (result && result.isError) {
+      started = true;
+      showNote('The card could not be opened.');
+      return;
+    }
+    var snap = dataOf(result);
+    if (!accept(snap)) return;
+    started = true;
+
+    // Mounted again later (a reopened conversation): the result is the state
+    // at the start, so ask for the current state before showing any spinner.
+    var stale = (Date.now() / 1000) - (snap.started_at || 0) > 120;
+    if (stale) {
+      el('meta').textContent = 'Loading…';
+      setBadge('mute');
+      el('bar').hidden = true;
+      resized();
+      poll();
+    } else {
+      render();
+      schedule();
+    }
+    startClock();
+  }
+
+  /* ---- lifecycle -------------------------------------------------------- */
+
+  setBadge('run');
+  render();
+
+  // protocolVersion is required, and the host sends nothing until it hears
+  // ui/notifications/initialized (MCP Apps 2026-01-26).
+  function ready() {
+    notify('ui/notifications/initialized', {});
+    lastH = 0;
+    resized();
+  }
+
+  request('ui/initialize', {
+    protocolVersion: '2026-01-26',
+    appInfo: { name: 'GripMCP progress', version: '1.0.0' },
+    appCapabilities: { availableDisplayModes: ['inline'] }
+  }, 10000).then(function (res) {
+    if (res) applyHost(res.hostContext);
+    ready();
+    if (res && res.toolInput && res.toolInput.arguments && typeof res.toolInput.arguments.title === 'string' && !task) {
+      argsTitle = res.toolInput.arguments.title;
+      render();
+    }
+    if (res && res.toolResult) onStartResult(res.toolResult);
+  }).catch(ready);
+}());
+</script>
+</body>
+</html>

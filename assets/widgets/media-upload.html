@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GripMCP upload</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --card:#fff; --ink:#14161a; --muted:#6b7280; --line:#e5e7eb; --soft:#f7f8fa;
+  --brand:#3858e9; --brand-ink:#fff; --brand-soft:#eef2ff;
+  --ok:#137333; --ok-bg:#e9f5ed; --err:#b3261e; --err-bg:#fdeceb;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --card:#1b1e24; --ink:#e8eaed; --muted:#9aa1ab; --line:#2e333b; --soft:#22262d;
+    --brand:#6b86ff; --brand-ink:#0d1020; --brand-soft:#222a45;
+    --ok:#7ee2a8; --ok-bg:#16301f; --err:#ff9d95; --err-bg:#34191a;
+  }
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink); background:transparent; padding:0;
+  -webkit-font-smoothing:antialiased;
+}
+
+.card{background:var(--card);border-radius:12px;padding:16px;overflow:hidden}
+
+/* Header ---------------------------------------------------------------- */
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;flex:none}
+.brand .lockup{height:24px;width:90px;display:block}
+.brand .lockup .word{fill:var(--ink)}
+.head .site{
+  margin-left:auto;font-size:12px;color:var(--muted);
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+h1{font-size:15px;font-weight:600;line-height:1.35;margin:0 0 4px}
+.sub{margin:0 0 14px;font-size:13px;color:var(--muted)}
+
+/* Drop zone ------------------------------------------------------------- */
+/* display:block matters: a <label> is inline by default, and an inline box
+   with padding overlaps the text above it instead of pushing it away. */
+.drop{
+  display:block;width:100%;
+  border:1.5px dashed var(--line);border-radius:12px;background:var(--soft);
+  padding:20px 16px;text-align:center;cursor:pointer;
+  transition:border-color .15s,background .15s;
+}
+.drop:hover{border-color:var(--brand)}
+.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.drop .icon{display:block;margin:0 auto 8px;width:26px;height:26px;color:var(--brand)}
+.drop .lead{display:block;font-size:13.5px;font-weight:600;color:var(--ink)}
+.drop .lead b{color:var(--brand);font-weight:600}
+.drop .limits{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* Picked files ---------------------------------------------------------- */
+.list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px}
+.thumb{width:36px;height:36px;flex:none;border-radius:8px;object-fit:cover;background:var(--soft)}
+.meta{flex:1;min-width:0}
+.name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state{font-size:12px;color:var(--muted)}
+.state.ok{color:var(--ok)}
+.state.err{color:var(--err)}
+.drop-x{
+  flex:none;border:0;background:none;color:var(--muted);cursor:pointer;
+  font-size:17px;line-height:1;padding:4px 2px;border-radius:6px;
+}
+.drop-x:hover{color:var(--err)}
+
+/* Actions --------------------------------------------------------------- */
+.btn{
+  display:block;width:100%;margin-top:14px;padding:11px 14px;
+  border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);
+  font:600 14px/1.2 inherit;cursor:pointer;text-align:center;text-decoration:none;
+}
+.btn:disabled{opacity:.45;cursor:default}
+.note{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px}
+.note.ok{background:var(--ok-bg);color:var(--ok)}
+.note.err{background:var(--err-bg);color:var(--err)}
+.fallback{margin-top:12px;font-size:12px;color:var(--muted);word-break:break-all}
+.fallback a{color:var(--brand)}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <span class="brand">
+      <svg class="lockup" viewBox="-6 -6 418.176 112" role="img" aria-label="GripMCP">
+      <defs>
+      <linearGradient id="gmcp-lk-badge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4c8dff"/><stop offset="1" stop-color="#7c3aed"/>
+      </linearGradient>
+      <linearGradient id="gmcp-lk-mcp" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#8b5cf6"/>
+      </linearGradient>
+      </defs>
+      <g>
+      <rect x="4" y="4" width="92" height="92" rx="26" fill="url(#gmcp-lk-badge)"/>
+      <g fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M69 36 A24 24 0 1 0 69 64"/><path d="M50 50 H63"/>
+      </g>
+      <rect x="63" y="39" width="10" height="22" rx="5" fill="#fff"/>
+      <g fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round">
+      <path d="M73 44.5 H87"/><path d="M73 55.5 H87"/>
+      </g>
+      </g>
+      <path d="M147.98 75.38Q142.70 75.38 138.15 73.46Q133.60 71.55 130.16 68.12Q126.73 64.69 124.82 60.07Q122.90 55.45 122.90 49.97Q122.90 44.49 124.75 39.84Q126.60 35.18 129.97 31.78Q133.33 28.39 137.85 26.50Q142.37 24.62 147.72 24.62Q153.07 24.62 157.32 26.41Q161.58 28.19 164.55 31.16Q167.52 34.13 168.77 37.76L159.73 42.11Q158.48 38.55 155.34 36.21Q152.21 33.86 147.72 33.86Q143.36 33.86 140.06 35.91Q136.76 37.96 134.95 41.55Q133.13 45.15 133.13 49.97Q133.13 54.79 135.05 58.42Q136.96 62.05 140.30 64.09Q143.63 66.14 147.98 66.14Q151.35 66.14 154.29 64.85Q157.22 63.56 159.04 61.12Q160.85 58.68 160.85 55.25L160.85 55.12L147.72 55.12L147.72 46.54L171.08 46.54L171.08 51.75Q171.08 57.76 169.10 62.21Q167.12 66.67 163.79 69.60Q160.46 72.54 156.33 73.96Q152.21 75.38 147.98 75.38M185.27 74.59L175.37 74.59L175.37 38.55L184.61 38.55L184.61 43.96Q186 40.60 188.54 39.37Q191.08 38.15 194.38 38.15L196.49 38.15L196.49 46.73L193.39 46.73Q189.76 46.73 187.52 48.94Q185.27 51.16 185.27 55.18L185.27 74.59M209.43 35.32L199.53 35.32L199.53 25.42L209.43 25.42L209.43 35.32M209.43 74.59L199.53 74.59L199.53 38.55L209.43 38.55L209.43 74.59M225.27 87.79L215.37 87.79L215.37 38.55L224.61 38.55L224.61 42.31Q228.44 37.76 235.63 37.76Q240.78 37.76 244.94 40.27Q249.10 42.77 251.54 47.03Q253.98 51.29 253.98 56.57Q253.98 61.78 251.57 66.07Q249.16 70.36 245 72.87Q240.85 75.38 235.57 75.38Q232.53 75.38 229.86 74.49Q227.18 73.60 225.27 71.81L225.27 87.79M234.38 66.47Q238.47 66.47 241.11 63.70Q243.75 60.92 243.75 56.57Q243.75 52.28 241.11 49.47Q238.47 46.67 234.38 46.67Q230.35 46.67 227.81 49.44Q225.27 52.21 225.27 56.57Q225.27 60.99 227.81 63.73Q230.35 66.47 234.38 66.47" class="word"/>
+      <path d="M269.42 74.59L259.19 74.59L259.19 25.42L269.09 25.42L285.13 46.73L300.77 25.42L310.67 25.42L310.67 74.59L300.44 74.59L300.44 42.91L285.59 62.05L284.27 62.05L269.42 42.18L269.42 74.59M341.43 75.38Q336.15 75.38 331.63 73.46Q327.11 71.55 323.74 68.12Q320.38 64.69 318.50 60.07Q316.61 55.45 316.61 49.97Q316.61 44.49 318.46 39.84Q320.31 35.18 323.68 31.78Q327.04 28.39 331.56 26.50Q336.08 24.62 341.43 24.62Q346.78 24.62 351.03 26.41Q355.29 28.19 358.26 31.16Q361.23 34.13 362.48 37.76L353.44 42.11Q352.19 38.55 349.05 36.21Q345.92 33.86 341.43 33.86Q337.07 33.86 333.77 35.91Q330.47 37.96 328.66 41.55Q326.84 45.15 326.84 49.97Q326.84 54.79 328.66 58.42Q330.47 62.05 333.77 64.09Q337.07 66.14 341.43 66.14Q345.92 66.14 349.05 63.79Q352.19 61.45 353.44 57.89L362.48 62.24Q361.23 65.87 358.26 68.84Q355.29 71.81 351.03 73.60Q346.78 75.38 341.43 75.38M377.93 74.59L367.70 74.59L367.70 25.42L386.57 25.42Q391.66 25.42 395.58 27.20Q399.51 28.98 401.75 32.48Q404 35.98 404 41.12Q404 46.14 401.72 49.64Q399.44 53.14 395.52 54.95Q391.59 56.77 386.57 56.77L377.93 56.77L377.93 74.59M377.93 34.33L377.93 47.86L386.64 47.86Q389.87 47.86 391.82 46.01Q393.77 44.16 393.77 41.12Q393.77 38.02 391.82 36.17Q389.87 34.33 386.64 34.33" fill="url(#gmcp-lk-mcp)"/>
+      </svg>
+    </span>
+    <div class="site" id="site"></div>
+  </div>
+
+  <h1 id="title">Add images to your media library</h1>
+  <p class="sub" id="hint">Starting your upload…</p>
+
+  <label class="drop" id="drop" hidden>
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+    </svg>
+    <span class="lead"><b>Choose images</b> or drop them here</span>
+    <span class="limits" id="limits"></span>
+    <input type="file" id="input" accept="image/*" multiple>
+  </label>
+
+  <ul class="list" id="list"></ul>
+
+  <button class="btn" id="send" hidden disabled>Upload</button>
+  <a class="btn" id="openpage" href="#" target="_blank" rel="noopener" hidden>Open upload page</a>
+
+  <div class="note" id="note" hidden></div>
+  <div class="fallback" id="fallback" hidden></div>
+</div>
+
+<script>
+(function () {
+  var rpcId = 0, pending = {}, cfg = null;
+  var picked = [], token = '', busy = false;
+  // What the host said it can do (ui/initialize), and the status checks
+  // while the page is in use (poll).
+  // finished: the images are added, or the assistant was told to add them.
+  // finishing: that is under way. blocked: this panel's own request to the
+  // site failed, so the person uses the upload page.
+  var caps = {}, finished = false, finishing = false, blocked = false, poll = null;
+  // Whether tool calls through the app work: 'yes', 'no', or 'unknown' until
+  // one is tried. Some hosts run them without declaring serverTools (the
+  // progress card's tool calls work in Claude without checking for it).
+  var toolsState = 'unknown';
+  var IMAGE_NAME = /\.(jpe?g|png|gif|webp|avif|heic|heif|bmp|tiff?)$/i;
+  var el = function (id) { return document.getElementById(id); };
+
+  /* ---- host bridge (MCP Apps: JSON-RPC over postMessage) ---------------- */
+
+  function send(msg) { try { parent.postMessage(msg, '*'); } catch (e) {} }
+
+  function request(method, params, ms) {
+    return new Promise(function (resolve, reject) {
+      var id = ++rpcId;
+      pending[id] = { resolve: resolve, reject: reject };
+      send({ jsonrpc: '2.0', id: id, method: method, params: params || {} });
+      setTimeout(function () {
+        if (pending[id]) { delete pending[id]; reject(new Error('timeout')); }
+      }, ms || 8000);
+    });
+  }
+
+  // A tool on this site, called through the chat app's own connection to it
+  // (MCP Apps tools/call): that path needs no permission from the sandbox.
+  // A host that answers at all, even with a failed tool result, runs them; an
+  // error from the host itself or no answer means it does not.
+  function callTool(name, args, ms) {
+    return request('tools/call', { name: name, arguments: args }, ms).then(function (res) {
+      toolsState = 'yes';
+      return res;
+    }, function (err) {
+      if (toolsState !== 'yes') toolsState = 'no';
+      throw err;
+    });
+  }
+
+  // A tool result's data: structuredContent, else the JSON at the end of its
+  // text, which is all some hosts pass on.
+  function toolData(res) {
+    if (!res) return null;
+    if (res.structuredContent && typeof res.structuredContent === 'object') return res.structuredContent;
+    var blocks = res.content || [];
+    for (var i = 0; i < blocks.length; i++) {
+      var t = blocks[i] && blocks[i].type === 'text' ? String(blocks[i].text || '') : '';
+      var at = t.charAt(0) === '{' ? 0 : t.lastIndexOf('\n{') + 1;
+      if (at > 0 || t.charAt(0) === '{') {
+        try { return JSON.parse(t.slice(at)); } catch (e) {}
+      }
+    }
+    return null;
+  }
+
+  // A tool result's first paragraph, for a note.
+  function toolText(res) {
+    var blocks = (res && res.content) || [];
+    for (var i = 0; i < blocks.length; i++) {
+      if (blocks[i] && blocks[i].type === 'text' && blocks[i].text) return String(blocks[i].text).split('\n\n')[0];
+    }
+    return '';
+  }
+
+  function notify(method, params) { send({ jsonrpc: '2.0', method: method, params: params || {} }); }
+
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d || d.jsonrpc !== '2.0') return;
+    if (d.id && pending[d.id]) {
+      var p = pending[d.id]; delete pending[d.id];
+      if (d.error) { p.reject(d.error); } else { p.resolve(d.result); }
+      return;
+    }
+    if (d.method === 'ui/notifications/tool-result' && d.params) {
+      applyConfig(configOf(d.params));
+    }
+  });
+
+  // Some hosts (Claude among them) pass only the text content. The upload
+  // link is in that text; with it alone the panel offers the link instead of
+  // the inline picker, which needs the full config.
+  function configOf(result) {
+    if (!result) return null;
+    if (result.structuredContent && typeof result.structuredContent === 'object') return result.structuredContent;
+    var blocks = result.content || [];
+    for (var i = 0; i < blocks.length; i++) {
+      if (blocks[i] && blocks[i].type === 'text' && blocks[i].text) {
+        var m = String(blocks[i].text).match(/https?:\/\/[^\s"<>]*[?&]action=gripmcp_upload_page[^\s"<>]*/);
+        if (m) return { uploadUrl: m[0] };
+      }
+    }
+    return null;
+  }
+
+  var lastH = 0;
+  // Height comes from the card itself, never from <html>. Claude.ai sizes
+  // the frame by reading <html>'s inline height and does not act on
+  // size-changed, so that height is set here as well; other hosts use the
+  // notification. Measuring <html> instead would read back the old value.
+  function resized() {
+    var card = document.querySelector('.card');
+    if (!card) return;
+    var h = Math.ceil(card.getBoundingClientRect().height);
+    var w = Math.ceil(document.body.getBoundingClientRect().width);
+    if (!h || h === lastH) return;
+    lastH = h;
+    document.documentElement.style.height = h + 'px';
+    notify('ui/notifications/size-changed', { width: w, height: h });
+  }
+  if (window.ResizeObserver) new ResizeObserver(resized).observe(document.querySelector('.card'));
+
+  /* ---- setup ------------------------------------------------------------ */
+
+  function human(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return Math.round(n / 1024) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+
+  function applyConfig(c) {
+    if (!c || cfg) return;
+    cfg = c;
+
+    if (c.siteName) el('site').textContent = c.siteName;
+
+    // The token rides in the fragment of the upload URL, which is exactly what
+    // the hosted page reads too. No separate secret is passed around.
+    token = String(c.uploadUrl || '').split('#')[1] || '';
+
+    var bits = ['Images only'];
+    if (c.maxBytes) bits.push('up to ' + human(c.maxBytes) + ' each');
+    if (c.maxFiles) bits.push('up to ' + c.maxFiles + ' files');
+    el('limits').textContent = bits.join(' · ');
+
+    if (c.uploadUrl) {
+      var a = el('openpage');
+      a.href = c.uploadUrl;
+      el('fallback').innerHTML =
+        'Prefer a full page? <a href="' + encodeURI(c.uploadUrl) + '" target="_blank" rel="noopener">Open the upload page</a>';
+    }
+
+    if (c.postUrl && token && !sandboxBlocks()) {
+      pickerMode();
+    } else {
+      linkMode((sandboxBlocks() ? 'This chat app does not let the panel send images to your site. ' : '') + linkHint());
+      startWatching();
+    }
+  }
+
+  // What to do on the upload page, by what this panel can do meanwhile.
+  function linkHint() {
+    return canWatch() && canFinish()
+      ? 'Open the upload page to pick images from this device. This panel sees when they arrive and gets them added to your media library.'
+      : 'Open the upload page to pick images from this device, then come back here and tell your assistant you are done.';
+  }
+
+  function pickerMode() {
+    el('hint').textContent = 'Pick images from this device. They are added to your media library once your assistant hears they are uploaded.';
+    el('drop').hidden = false;
+    el('send').hidden = false;
+    el('fallback').hidden = false;
+  }
+
+  // Used when we cannot upload from inside the panel (no config, or the host
+  // sandbox blocks the request). The hosted page always works.
+  function linkMode(message) {
+    el('drop').hidden = true;
+    el('send').hidden = true;
+    el('list').innerHTML = '';
+    el('hint').textContent = message;
+    if (cfg && cfg.uploadUrl) {
+      el('openpage').hidden = false;
+      el('fallback').hidden = true;
+    }
+  }
+
+  function note(text, kind) {
+    var n = el('note');
+    n.textContent = text;
+    n.className = 'note ' + (kind || '');
+    n.hidden = !text;
+  }
+
+  /* ---- after the upload: telling the chat, or adding them here ---------- */
+
+  // The upload's id: from the config, or from the link (?u=…) when the host
+  // passed only the text result.
+  function uploadId() {
+    if (cfg && cfg.uploadId) return String(cfg.uploadId);
+    var m = String((cfg && cfg.uploadUrl) || '').match(/[?&]u=(upl_[a-f0-9]{18})/);
+    return m ? m[1] : '';
+  }
+
+  // Where the progress is checked: from the config, or the link's own
+  // address with the status action.
+  function statusUrl() {
+    if (cfg && cfg.statusUrl) return String(cfg.statusUrl);
+    var base = String((cfg && cfg.uploadUrl) || '').split('#')[0].split('?')[0];
+    return base ? base + '?action=gripmcp_upload_status' : '';
+  }
+
+  // scheme://host[:port] of the site, as the sandbox rules name it.
+  function siteOrigin() {
+    var m = String((cfg && (cfg.postUrl || cfg.statusUrl || cfg.uploadUrl)) || '').match(/^(https?:\/\/[^\/?#]+)/i);
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  // Whether the host says its sandbox keeps this panel from reaching the
+  // site. MCP Apps hosts may report the sites they let a panel connect to
+  // (hostCapabilities.sandbox.csp.connectDomains); one that reports nothing
+  // may still allow it, so the panel tries and falls back if it fails.
+  function sandboxBlocks() {
+    var csp = caps && caps.sandbox && caps.sandbox.csp;
+    var origin = siteOrigin();
+    if (!csp || typeof csp !== 'object' || !origin) return false;
+    var list = Array.isArray(csp.connectDomains) ? csp.connectDomains : [];
+    for (var i = 0; i < list.length; i++) {
+      var d = String(list[i] || '').toLowerCase().replace(/\/+$/, '');
+      if (d === origin) return false;
+      var w = d.match(/^(https?:\/\/)\*\.(.+)$/);
+      if (w && origin.indexOf(w[1]) === 0 && origin.slice(w[1].length).slice(-(w[2].length + 1)) === '.' + w[2]) return false;
+    }
+    return true;
+  }
+
+  // What the host lets this panel do: call this site's tools through the
+  // app's own connection (unless that was tried and failed), and post a
+  // message in the chat.
+  function canCallTools() { return toolsState !== 'no'; }
+  function canMessage() { return !!(caps && caps.message); }
+
+  // The browser path to the status route: only when this panel may reach
+  // the site at all.
+  function canFetchStatus() { return !!token && !!statusUrl() && !blocked && !sandboxBlocks(); }
+
+  // Whether the panel can see the images arrive while the page is used, and
+  // whether it can then get them added without the person.
+  function canWatch() { return !!uploadId() && (canCallTools() || canFetchStatus()); }
+  function canFinish() { return canMessage() || canCallTools(); }
+
+  function waitNote(n) {
+    return n + (n === 1 ? ' image is' : ' images are') +
+      ' uploaded. Go back to the chat and tell your assistant you are done, so it adds ' +
+      (n === 1 ? 'it' : 'them') + ' to your media library.';
+  }
+
+  // Once the images are added (or the assistant is told), no more can join
+  // this upload: the picker goes.
+  function closePicker() {
+    el('drop').hidden = true;
+    el('send').hidden = true;
+    el('fallback').hidden = true;
+    el('openpage').hidden = true;
+  }
+
+  // The images are on the site. Post a message in the chat as the person, so
+  // the assistant adds them and says where they went. Where the chat takes
+  // no message from a panel (or refuses this one), add them from here.
+  function finish(n) {
+    if (finished || finishing || !n || !uploadId()) return;
+    finishing = true;
+    stopWatching();
+
+    if (!canMessage()) { addHere(n); return; }
+
+    var text = 'I have uploaded ' + n + (n === 1 ? ' image' : ' images') + ' (upload ' + uploadId() + '). Please add ' +
+      (n === 1 ? 'it' : 'them') + ' to my media library now.';
+
+    request('ui/message', { role: 'user', content: [{ type: 'text', text: text }] }).then(function (r) {
+      if (r && r.isError) { addHere(n); return; }
+      finished = true;
+      finishing = false;
+      closePicker();
+      note('Your assistant has been told and will add ' + (n === 1 ? 'it' : 'them') + ' to your media library.', 'ok');
+    }).catch(function () { addHere(n); });
+  }
+
+  // Add the staged images through the app's connection (the same tool the
+  // assistant uses, as the same user), say so here, and let the assistant
+  // know through the chat context.
+  function addHere(n) {
+    if (!canCallTools()) {
+      finishing = false;
+      note(waitNote(n), 'ok');
+      return;
+    }
+
+    // Not known yet whether this host runs tool calls: a quick status check
+    // first, so a host that ignores them does not leave "Adding…" standing.
+    if (toolsState === 'unknown') {
+      callTool('wp_media_upload_status', { upload_id: uploadId() }, 15000).then(function () { addHere(n); }, function () {
+        finishing = false;
+        note(waitNote(n), 'ok');
+      });
+      return;
+    }
+
+    note('Adding ' + (n === 1 ? 'your image' : 'your ' + n + ' images') + ' to your media library…', '');
+
+    callTool('wp_media_finalize_upload', { upload_id: uploadId() }, 180000).then(function (res) {
+      var d = toolData(res);
+      if (!res || res.isError || !d) {
+        finishing = false;
+        var why = toolText(res);
+        note((why ? why + ' ' : '') + 'Go back to the chat and tell your assistant you are done.', 'err');
+        return;
+      }
+
+      var ids = [];
+      (d.uploaded || []).forEach(function (a) { if (a && a.id) ids.push(a.id); });
+      (d.added || []).forEach(function (id) { ids.push(id); });
+      var count = ids.length || n;
+      var where = d.placed && d.post_id ? ' and placed in post ' + d.post_id : '';
+
+      finished = true;
+      finishing = false;
+      closePicker();
+      note('Added ' + count + (count === 1 ? ' image' : ' images') + ' to your media library' + where + '.', 'ok');
+
+      if (caps.updateModelContext) {
+        request('ui/update-model-context', {
+          content: [{ type: 'text', text: 'The upload panel added the ' + count + (count === 1 ? ' image' : ' images') +
+            ' the person uploaded (upload ' + uploadId() + ') to the media library' + where +
+            (ids.length ? ': attachment ids ' + ids.join(', ') : '') +
+            '. Do not call wp_media_finalize_upload for this upload again.' }]
+        }).catch(function () {});
+      }
+    }).catch(function () {
+      finishing = false;
+      note(waitNote(n), 'ok');
+    });
+  }
+
+  // How many images the upload holds: through the app's connection where
+  // the host offers it (no sandbox rule applies there), else straight from
+  // the browser. Resolves { state: 'open', staged, settled } | { state:
+  // 'done', added } | { state: 'gone' }. settled: the upload page finished
+  // sending everything staged.
+  function checkStatus(viaTools) {
+    if (viaTools) {
+      return callTool('wp_media_upload_status', { upload_id: uploadId() }, 20000).then(function (res) {
+        var d = toolData(res);
+        if (!d || (res && res.isError)) throw new Error('status');
+        if (d.status === 'done') return { state: 'done', added: d.added || 0 };
+        if (d.status === 'expired') return { state: 'gone' };
+        return { state: 'open', staged: d.staged || 0, settled: !!d.settled };
+      });
+    }
+
+    // Form fields, no custom header: a request the browser sends without
+    // asking the site's permission first, which admin-post.php would refuse.
+    var body = new URLSearchParams();
+    body.append('u', uploadId());
+    body.append('t', token);
+
+    return fetch(statusUrl(), { method: 'POST', body: body, mode: 'cors', credentials: 'omit', cache: 'no-store' }).then(function (res) {
+      if (res.status === 410 || res.status === 403) return { state: 'gone' };
+      return res.json().then(function (j) {
+        if (!j || !j.success || !j.data) throw new Error('status');
+        if (j.data.done) return { state: 'done', added: j.data.added || 0 };
+        return { state: 'open', staged: j.data.staged || 0, settled: !!j.data.settled };
+      });
+    });
+  }
+
+  // While the person uses the upload page, check every few seconds (every
+  // 15 after three minutes, none while this chat is out of sight). Finish
+  // once the page says it sent its whole batch, or, from a page that could
+  // not say so, once no new image has arrived for QUIET ms: a large photo
+  // on a slow connection can take longer than one check. Stops when the
+  // images are added, when the link lapses, after repeated failures, or
+  // after two hours.
+  var QUIET = 45000;
+
+  function startWatching() {
+    if (poll || finished || finishing || !canWatch()) return;
+
+    var started = Date.now(), last = -1, changed = Date.now(), failures = 0;
+    var viaTools = canCallTools();
+    poll = { timer: null };
+
+    (function tick() {
+      if (!poll) return;
+      var elapsed = Date.now() - started;
+      if (elapsed > 7200000) { stopWatching(); return; }
+      var wait = elapsed < 180000 ? 5000 : 15000;
+
+      if (document.hidden) { poll.timer = setTimeout(tick, wait); return; }
+
+      checkStatus(viaTools).then(function (st) {
+        if (!poll) return;
+        failures = 0;
+        if (st.state === 'done') {
+          stopWatching();
+          finished = true;
+          closePicker();
+          note(st.added ? 'Your images were added to your media library.' : 'This upload is finished.', 'ok');
+          return;
+        }
+        if (st.state === 'gone') {
+          stopWatching();
+          if (last <= 0) note('This upload link has expired. Ask your assistant for a new one.', 'err');
+          return;
+        }
+        if (st.staged !== last) { last = st.staged; changed = Date.now(); }
+        if (st.staged > 0 && (st.settled || Date.now() - changed >= QUIET)) { finish(st.staged); return; }
+        poll.timer = setTimeout(tick, wait);
+      }).catch(function () {
+        if (!poll) return;
+        // The host does not run tool calls: carry on from the browser at
+        // once if this panel can reach the site, else stop now.
+        if (viaTools && toolsState === 'no') {
+          if (!canFetchStatus()) { gaveUp(); return; }
+          viaTools = false;
+          failures = 0;
+          poll.timer = setTimeout(tick, 0);
+          return;
+        }
+        if (++failures >= 3) {
+          if (viaTools && canFetchStatus()) { viaTools = false; failures = 0; }
+          else { gaveUp(); return; }
+        }
+        poll.timer = setTimeout(tick, wait);
+      });
+    })();
+  }
+
+  // Watching is not possible after all: the person tells the assistant.
+  function gaveUp() {
+    stopWatching();
+    if (!finished && !finishing && !el('openpage').hidden) {
+      el('hint').textContent = 'Open the upload page to pick images from this device, then come back here and tell your assistant you are done.';
+    }
+  }
+
+  function stopWatching() {
+    if (poll && poll.timer) clearTimeout(poll.timer);
+    poll = null;
+  }
+
+  // A sandboxed panel may not be allowed to open a tab itself: where the
+  // host offers ui/open-link, it opens the page; the plain link stays the
+  // fallback if the host refuses.
+  function openPage(e) {
+    var url = cfg && cfg.uploadUrl;
+    startWatching();
+    if (!url || !caps.openLinks) return;
+    e.preventDefault();
+    request('ui/open-link', { url: String(url) }).then(function (r) {
+      if (r && r.isError) window.open(String(url), '_blank', 'noopener');
+    }).catch(function () { window.open(String(url), '_blank', 'noopener'); });
+  }
+
+  el('openpage').addEventListener('click', openPage);
+  el('fallback').addEventListener('click', function (e) {
+    if (e.target && e.target.tagName === 'A') openPage(e);
+  });
+
+  /* ---- picking ---------------------------------------------------------- */
+
+  function add(files) {
+    var max = (cfg && cfg.maxFiles) || 10;
+    var skipped = [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (picked.length >= max) { note('Only ' + max + ' images can go in one upload.', 'err'); break; }
+      // Some browsers give no type for a photo they do not know (an iPhone
+      // HEIC on Windows): its name decides, and the site checks the content.
+      if (f.type.indexOf('image/') !== 0 && !(f.type === '' && IMAGE_NAME.test(f.name))) {
+        skipped.push(f.name);
+        continue;
+      }
+      if (cfg && cfg.maxBytes && f.size > cfg.maxBytes) {
+        picked.push({ file: f, state: 'err', note: 'Over the ' + human(cfg.maxBytes) + ' limit' });
+        continue;
+      }
+      picked.push({ file: f, state: 'ready', note: human(f.size) });
+    }
+    if (skipped.length) {
+      note('Not added: ' + skipped.join(', ') + ' (only image files can be uploaded here).', 'err');
+    }
+    paint();
+  }
+
+  function paint() {
+    var list = el('list');
+    list.innerHTML = '';
+
+    picked.forEach(function (p, idx) {
+      var li = document.createElement('li');
+      li.className = 'item';
+
+      var img = document.createElement('img');
+      img.className = 'thumb';
+      img.alt = '';
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+
+      var nm = document.createElement('div');
+      nm.className = 'name';
+      nm.textContent = p.file.name;
+
+      var st = document.createElement('div');
+      st.className = 'state' + (p.state === 'done' ? ' ok' : p.state === 'err' ? ' err' : '');
+      st.textContent =
+        p.state === 'done' ? 'Uploaded'
+        : p.state === 'sending' ? 'Uploading…'
+        : p.state === 'err' ? (p.note || 'Failed')
+        : p.note;
+
+      meta.appendChild(nm);
+      meta.appendChild(st);
+      li.appendChild(img);
+      li.appendChild(meta);
+
+      if (!busy && p.state !== 'done') {
+        var x = document.createElement('button');
+        x.className = 'drop-x';
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Remove ' + p.file.name);
+        x.textContent = '×';
+        x.addEventListener('click', function () { picked.splice(idx, 1); paint(); });
+        li.appendChild(x);
+      }
+
+      list.appendChild(li);
+
+      var r = new FileReader();
+      r.onload = function (e) { img.src = e.target.result; };
+      r.readAsDataURL(p.file);
+    });
+
+    var queued = picked.filter(function (p) { return p.state === 'ready'; }).length;
+    var btn = el('send');
+    btn.disabled = busy || queued === 0;
+    btn.textContent = busy
+      ? 'Uploading…'
+      : queued > 1 ? ('Upload ' + queued + ' images') : 'Upload';
+  }
+
+  el('input').addEventListener('change', function (e) { add(e.target.files); e.target.value = ''; });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    el('drop').addEventListener(ev, function (e) { e.preventDefault(); el('drop').classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    el('drop').addEventListener(ev, function (e) { e.preventDefault(); el('drop').classList.remove('over'); });
+  });
+  el('drop').addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files) add(e.dataTransfer.files);
+  });
+
+  /* ---- uploading -------------------------------------------------------- */
+
+  // Resolves { ok: true } or { ok: false, message, blocked }. `blocked` means
+  // the request never reached the site (the sandbox, or offline) — a signal
+  // to stop trying and hand over the link instead of failing file by file.
+  //
+  // The token goes in the form with the file, never in a header: a custom
+  // header makes the browser ask the site's permission first (an OPTIONS
+  // preflight), and WordPress's admin-post.php refuses every such request
+  // from another origin before GripMCP sees it.
+  function upload(p) {
+    return new Promise(function (resolve) {
+      p.state = 'sending';
+      paint();
+
+      var fd = new FormData();
+      fd.append('u', cfg.uploadId);
+      fd.append('t', token);
+      fd.append('file', p.file, p.file.name);
+
+      fetch(cfg.postUrl, {
+        method: 'POST',
+        body: fd,
+        mode: 'cors',
+        credentials: 'omit'
+      }).then(function (res) {
+        return res.json().then(function (j) { return { res: res, j: j }; })
+          .catch(function () { return { res: res, j: null }; });
+      }).then(function (r) {
+        if (r.res.ok && r.j && r.j.success) { resolve({ ok: true }); return; }
+        var msg = (r.j && r.j.data && r.j.data.message) || ('Upload failed (' + r.res.status + ')');
+        resolve({ ok: false, message: msg });
+      }).catch(function () {
+        resolve({ ok: false, blocked: true, message: 'Could not reach your site from here.' });
+      });
+    });
+  }
+
+  el('send').addEventListener('click', function () {
+    if (busy) return;
+    if (!token || !cfg || !cfg.postUrl) {
+      linkMode('This panel is missing its upload details. Use the upload page instead.');
+      return;
+    }
+
+    if (finished || finishing) return;
+
+    busy = true;
+    note('', '');
+    paint();
+
+    var queue = picked.filter(function (p) { return p.state === 'ready'; });
+
+    (function next(i) {
+      if (i >= queue.length) {
+        busy = false;
+        paint();
+        var done = picked.filter(function (p) { return p.state === 'done'; }).length;
+        if (done) finish(done);
+        return;
+      }
+
+      var p = queue[i];
+      upload(p).then(function (r) {
+        if (r.ok) {
+          p.state = 'done';
+          p.note = '';
+        } else if (r.blocked) {
+          // Nothing is getting through from inside this panel. Fall back
+          // rather than marking every remaining file as failed. The page
+          // feeds the same upload, and the panel watches it (through the
+          // app's connection where it can) to finish from there.
+          busy = false;
+          blocked = true;
+          linkMode('This chat app did not let the panel send your images to your site. ' + linkHint());
+          note('', '');
+          startWatching();
+          return;
+        } else {
+          p.state = 'err';
+          p.note = r.message;
+        }
+        paint();
+        next(i + 1);
+      });
+    })(0);
+  });
+
+  /* ---- lifecycle -------------------------------------------------------- */
+
+  // protocolVersion is required, and the host sends nothing and ignores our
+  // size until ui/notifications/initialized arrives (MCP Apps 2026-01-26).
+  function ready() {
+    notify('ui/notifications/initialized', {});
+    lastH = 0;
+    resized();
+  }
+
+  request('ui/initialize', {
+    protocolVersion: '2026-01-26',
+    appInfo: { name: 'GripMCP media upload', version: '1.0.0' },
+    appCapabilities: {}
+  }).then(function (res) {
+    // Read before the config is applied: link mode words its hint by them.
+    caps = (res && res.hostCapabilities) || {};
+    if (caps.serverTools) toolsState = 'yes';
+    ready();
+    if (res && res.toolResult) {
+      applyConfig(configOf(res.toolResult));
+    }
+  }).catch(ready);
+
+  setTimeout(function () {
+    if (!cfg) {
+      el('hint').textContent = 'Use the upload link your assistant shared in the chat to pick your images.';
+    }
+  }, 5000);
+})();
+</script>
+</body>
+</html>

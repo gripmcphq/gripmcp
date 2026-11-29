@@ -1,0 +1,1647 @@
+/* GripMCP — admin styles. Brand blue-to-violet, sourced from the logo mark. */
+
+.gripmcp-wrap {
+	--gm-b1: #4c8dff;
+	--gm-b2: #7c3aed;
+	--gm-mid: #5f74f5;
+	--gm-tint: rgba(92, 116, 245, 0.08);
+	--gm-line: rgba(92, 116, 245, 0.28);
+	--gm-grad: linear-gradient(120deg, #4c8dff, #7c3aed);
+	max-width: 1100px;
+	margin-right: 20px;
+}
+
+.gripmcp-wrap * {
+	box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------- header */
+
+.gripmcp-header {
+	border: 1px solid var(--gm-line);
+	border-radius: 16px;
+	overflow: hidden;
+	margin: 16px 0 18px;
+	background: #fff;
+}
+
+.gripmcp-header-rail {
+	height: 3px;
+	background: var(--gm-grad);
+}
+
+.gripmcp-header-body {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 16px 20px;
+	flex-wrap: wrap;
+}
+
+.gripmcp-header-mark {
+	display: block;
+	width: 34px;
+	height: 34px;
+	flex: none;
+}
+
+.gripmcp-header-name {
+	font-size: 19px;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+	line-height: 1.2;
+	margin: 0;
+}
+
+.gripmcp-header-tag {
+	font-size: 12.5px;
+	color: #50575e;
+	margin: 2px 0 0;
+}
+
+.gripmcp-header-spacer {
+	flex: 1 1 auto;
+}
+
+.gripmcp-header-state {
+	text-align: right;
+	line-height: 1.35;
+}
+
+.gripmcp-header-state strong {
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.gripmcp-header-state span {
+	display: block;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.gripmcp-chip {
+	display: inline-block;
+	font-size: 11.5px;
+	line-height: 1.7;
+	padding: 2px 10px;
+	border-radius: 999px;
+	border: 1px solid var(--gm-line);
+	background: var(--gm-tint);
+	color: #4a3fb0;
+	white-space: nowrap;
+}
+
+.gripmcp-chip-ok {
+	border-color: transparent;
+	background: #e6f4ea;
+	color: #1e7e34;
+}
+
+.gripmcp-chip-bad {
+	border-color: transparent;
+	background: #fdecea;
+	color: #b71c1c;
+}
+
+/* ------------------------------------------------------------------ tabs */
+
+.gripmcp-tabs {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-bottom: 18px;
+}
+
+.gripmcp-tab {
+	padding: 7px 16px;
+	font-size: 13px;
+	border: 1px solid transparent;
+	background: none;
+	color: #50575e;
+	cursor: pointer;
+	border-radius: 999px;
+	font-family: inherit;
+}
+
+.gripmcp-tab:hover {
+	background: var(--gm-tint);
+	color: #1d2327;
+}
+
+.gripmcp-tab:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+}
+
+.gripmcp-tab[aria-selected="true"] {
+	background: var(--gm-grad);
+	border-color: transparent;
+	color: #fff;
+}
+
+/* ----------------------------------------------------------------- cards */
+
+.gripmcp-card {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 14px;
+	padding: 2px 20px;
+	margin-bottom: 12px;
+}
+
+.gripmcp-card-pad {
+	padding: 16px 20px;
+}
+
+.gripmcp-card h2 {
+	font-size: 15px;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+	margin: 16px 0 4px;
+	padding: 0;
+}
+
+.gripmcp-eyebrow {
+	font-size: 11.5px;
+	letter-spacing: 0.06em;
+	color: #787c82;
+	margin: 0 0 10px;
+}
+
+.gripmcp-section-label {
+	font-size: 11.5px;
+	letter-spacing: 0.06em;
+	color: #787c82;
+	margin: 20px 0 10px;
+}
+
+/* ------------------------------------------------------------------ rows */
+
+.gripmcp-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	padding: 14px 0;
+	border-top: 1px solid #f0f0f1;
+	margin: 0;
+}
+
+.gripmcp-row:first-child,
+.gripmcp-row-flush {
+	border-top: none;
+}
+
+.gripmcp-row-mid {
+	align-items: center;
+}
+
+.gripmcp-row-body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.gripmcp-row-title {
+	font-weight: 500;
+	letter-spacing: -0.01em;
+	display: block;
+}
+
+.gripmcp-row .description,
+.gripmcp-sub {
+	font-size: 13px;
+	color: #50575e;
+	line-height: 1.55;
+	margin: 3px 0 0;
+}
+
+.gripmcp-row-icon {
+	color: var(--gm-mid);
+	margin-right: 6px;
+	vertical-align: -3px;
+}
+
+/* --------------------------------------------------------------- switches
+ * These selectors are deliberately over-qualified. Core's forms.css styles
+ * `input[type="checkbox"]` (0,1,1) and `input[type="checkbox"]:checked::before`
+ * (0,2,1), both of which outrank a plain class, so a bare `.gripmcp-switch`
+ * loses its size and gets core's 21px dashicon tick painted over the label
+ * text beside it. Everything core sets is restated here, including the two
+ * pseudo-element states, and `min-width` — core pins that to 1rem. */
+
+.gripmcp-wrap input[type="checkbox"].gripmcp-switch {
+	appearance: none;
+	-webkit-appearance: none;
+	flex: none;
+	position: relative;
+	box-sizing: border-box;
+	width: 38px;
+	min-width: 38px;
+	height: 22px;
+	margin: 1px 0 0;
+	padding: 0;
+	border: 1px solid #c3c4c7;
+	border-radius: 999px;
+	background: #f6f7f7;
+	box-shadow: none;
+	cursor: pointer;
+	vertical-align: top;
+	transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.gripmcp-wrap input[type="checkbox"].gripmcp-switch::before,
+.gripmcp-wrap input[type="checkbox"].gripmcp-switch:checked::before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	border-radius: 50%;
+	background: #a7aaad;
+	/* Core draws its tick with a dashicons glyph; zero out the font so nothing
+	   can render even if the content property is inherited from elsewhere. */
+	font: 0 / 0 a;
+	color: transparent;
+	transition: left 0.18s ease, background 0.18s ease;
+}
+
+.gripmcp-wrap input[type="checkbox"].gripmcp-switch:checked {
+	background: var(--gm-grad);
+	border-color: transparent;
+}
+
+.gripmcp-wrap input[type="checkbox"].gripmcp-switch:checked::before {
+	left: 18px;
+	background: #fff;
+}
+
+/* Core rings a focused checkbox with `0 0 0 2px #fff, 0 0 0 4px <theme>`,
+   which traces the square it assumes and reads as a halo around the pill.
+   Drop it on plain focus, then draw our own ring for keyboard users only. */
+.gripmcp-wrap input[type="checkbox"].gripmcp-switch:focus {
+	border-color: transparent;
+	box-shadow: none;
+	outline: 2px solid transparent;
+}
+
+.gripmcp-wrap input[type="checkbox"].gripmcp-switch:not(:checked):focus {
+	border-color: #c3c4c7;
+}
+
+.gripmcp-wrap input[type="checkbox"].gripmcp-switch:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+/* Holds a switch's place in a row that has none, so every title in a card
+   starts at the same line. */
+.gripmcp-switch-gap {
+	width: 38px;
+	flex: none;
+}
+
+/* A card with no switch in it has no line to keep. */
+.gripmcp-no-switches .gripmcp-switch-gap {
+	display: none;
+}
+
+/* The plan a higher-plan feature comes with, beside its title. */
+.gripmcp-row-title .gripmcp-chip-plan {
+	margin-left: 8px;
+	vertical-align: 1px;
+}
+
+/* ------------------------------------------------------- three-way choice
+   A segmented control: the options share one rounded track, the selected
+   one is raised in white. Only the selected option's explanation shows
+   under it. */
+
+.gripmcp-choice {
+	margin: 12px 0 0;
+}
+
+.gripmcp-segmented {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	background: #f0f0f1;
+	border: 1px solid #e2e4e7;
+	border-radius: 10px;
+	max-width: 100%;
+}
+
+.gripmcp-segment {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 96px;
+	padding: 6px 16px;
+	border: 1px solid transparent;
+	border-radius: 7px;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: #50575e;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gripmcp-segment:hover {
+	color: #1d2327;
+}
+
+/* The radio stays in the page for keyboards and screen readers; the label
+   is what you see. */
+.gripmcp-wrap .gripmcp-segment input[type="radio"] {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.gripmcp-segment:has(input:checked) {
+	background: #fff;
+	border-color: var(--gm-line);
+	color: var(--gm-b2);
+	box-shadow: 0 1px 2px rgba(29, 35, 39, 0.08);
+}
+
+.gripmcp-segment:has(input:focus-visible) {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 1px;
+}
+
+.gripmcp-choice-help {
+	display: none;
+	align-items: flex-start;
+	gap: 6px;
+	max-width: 640px;
+	margin: 8px 0 0;
+	font-size: 13px;
+	line-height: 1.55;
+	color: #50575e;
+}
+
+.gripmcp-choice-help .dashicons {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	margin-top: 2px;
+	color: var(--gm-mid);
+}
+
+.gripmcp-choice:has(input[value="off"]:checked) .gripmcp-choice-help[data-mode="off"],
+.gripmcp-choice:has(input[value="ask"]:checked) .gripmcp-choice-help[data-mode="ask"],
+.gripmcp-choice:has(input[value="allow"]:checked) .gripmcp-choice-help[data-mode="allow"] {
+	display: flex;
+}
+
+/* A browser without :has() shows every explanation, labelled by the text. */
+@supports not selector(:has(*)) {
+	.gripmcp-choice-help {
+		display: flex;
+	}
+	.gripmcp-wrap .gripmcp-segment input[type="radio"] {
+		position: static;
+		width: auto;
+		height: auto;
+		margin: 0 6px 0 0;
+		opacity: 1;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.gripmcp-segmented {
+		display: flex;
+	}
+	.gripmcp-segment {
+		flex: 1 1 auto;
+		min-width: 0;
+		padding: 8px 10px;
+	}
+}
+
+/* ------------------------------------------------------------ highlights */
+
+.gripmcp-banner {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 14px 18px;
+	border: 1px solid var(--gm-line);
+	border-radius: 14px;
+	background: var(--gm-tint);
+	margin-bottom: 8px;
+	flex-wrap: wrap;
+}
+
+.gripmcp-banner .dashicons {
+	color: var(--gm-mid);
+	font-size: 22px;
+	width: 22px;
+	height: 22px;
+}
+
+/* The text wraps inside the banner instead of wrapping the banner: with an
+   auto basis a long line claimed a row of its own and pushed the icon and the
+   button onto lines of their own. */
+.gripmcp-banner > .gripmcp-row-body {
+	flex: 1 1 0%;
+	min-width: 220px;
+}
+
+/* "Choose tool groups": an outlined brand button with a chevron, so it reads
+   as something that opens a list rather than as a label or a tag. */
+.gripmcp-toggle-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex: none;
+	margin: 0;
+	padding: 8px 12px 8px 16px;
+	border: 1px solid #4a3fb0;
+	border-radius: 999px;
+	background: #fff;
+	color: #4a3fb0;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background 0.15s ease;
+}
+
+.gripmcp-toggle-button:hover {
+	background: var(--gm-tint);
+}
+
+.gripmcp-toggle-button:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+}
+
+.gripmcp-banner .gripmcp-toggle-button .dashicons {
+	color: inherit;
+	font-size: 18px;
+	width: 18px;
+	height: 18px;
+}
+
+.gripmcp-toggle-button[aria-expanded="true"] .gripmcp-disclosure-icon {
+	transform: rotate(180deg);
+}
+
+.gripmcp-off-groups {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 8px 0 0;
+}
+
+.gripmcp-off-groups-label {
+	font-size: 12px;
+	color: #50575e;
+}
+
+.gripmcp-chip-muted {
+	border-color: #dcdcde;
+	background: #fff;
+	color: #50575e;
+}
+
+@media screen and ( max-width: 600px ) {
+	.gripmcp-toggle-button {
+		width: 100%;
+		justify-content: center;
+	}
+}
+
+.gripmcp-endpoint-lede {
+	margin: 0 0 10px;
+}
+
+.gripmcp-endpoint {
+	display: flex;
+	align-items: stretch;
+	gap: 0;
+	border: 1px solid var(--gm-line);
+	background: var(--gm-tint);
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.gripmcp-endpoint-url {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 11px 14px;
+	background: none;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #1d2327;
+	word-break: break-all;
+	/* The point of this box is to be copied, so make dragging across it easy. */
+	user-select: all;
+	-webkit-user-select: all;
+}
+
+/* The button is a sibling of the URL, not an icon floating beside it, so the
+   thing that looks clickable is the thing that is. */
+.gripmcp-copy-button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: none;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-left: 1px solid var(--gm-line);
+	background: rgba( 255, 255, 255, 0.7 );
+	color: var(--gm-mid);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.gripmcp-copy-button:hover {
+	background: #fff;
+	color: #1d2327;
+}
+
+.gripmcp-copy-button:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: -2px;
+}
+
+.gripmcp-copy-button .dashicons {
+	font-size: 17px;
+	width: 17px;
+	height: 17px;
+}
+
+.gripmcp-copy-button-label {
+	white-space: nowrap;
+}
+
+.gripmcp-copy-button.is-copied {
+	background: #edfaef;
+	color: #1a7f37;
+}
+
+.gripmcp-copy-button.is-copy-failed {
+	background: #fcf3cd;
+	color: #8a6d00;
+}
+
+/* Stack on narrow screens rather than squeezing a long URL into a sliver. */
+@media screen and ( max-width: 600px ) {
+	.gripmcp-endpoint {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.gripmcp-copy-button {
+		justify-content: center;
+		border-left: 0;
+		border-top: 1px solid var(--gm-line);
+		padding: 11px 14px;
+	}
+}
+
+/* Report a problem: the owner describes what went wrong, then GripMCP writes
+   the email around it, with one button that copies it. The copy button
+   stands on its own rather than inside a bar, so it carries its own border. */
+.gripmcp-report-description {
+	display: block;
+	width: 100%;
+	padding: 8px 10px;
+	border: 1px solid var(--gm-line);
+	border-radius: 8px;
+	font-size: 13px;
+	line-height: 1.5;
+	resize: vertical;
+}
+
+.gripmcp-report-need {
+	margin: 6px 0 0;
+	color: #b32d2e;
+	font-size: 13px;
+}
+
+.gripmcp-report-details {
+	margin-top: 14px;
+}
+
+.gripmcp-report-details > summary {
+	cursor: pointer;
+	font-size: 13px;
+	color: var(--gm-mid);
+}
+
+.gripmcp-report-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+}
+
+.gripmcp-report-to {
+	flex: 1 1 260px;
+	margin: 0;
+}
+
+.gripmcp-report-head {
+	border-collapse: collapse;
+	margin: 0 0 12px;
+}
+
+.gripmcp-report-head th,
+.gripmcp-report-head td {
+	padding: 3px 12px 3px 0;
+	text-align: left;
+	vertical-align: middle;
+	font-size: 13px;
+}
+
+.gripmcp-report-head th {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.gripmcp-report-head td .gripmcp-copy-button {
+	margin-left: 8px;
+	padding: 3px 10px;
+}
+
+#gripmcp-support-subject {
+	word-break: break-word;
+}
+
+.gripmcp-copy-button.gripmcp-copy-button-solo {
+	border: 1px solid var(--gm-line);
+	border-radius: 999px;
+	padding: 8px 14px;
+	background: var(--gm-tint);
+}
+
+/* The forum link wears the same pill as the buttons beside it. */
+a.gripmcp-copy-button {
+	text-decoration: none;
+}
+
+/* The one action on the card, so it gets the brand fill. */
+.gripmcp-copy-button.gripmcp-copy-button-primary {
+	border-color: transparent;
+	background: var(--gm-grad);
+	color: #fff;
+	padding: 9px 18px;
+}
+
+.gripmcp-copy-button.gripmcp-copy-button-primary:hover {
+	filter: brightness(1.06);
+	color: #fff;
+}
+
+.gripmcp-copy-button.gripmcp-copy-button-primary.is-copied {
+	background: #1a7f37;
+}
+
+.gripmcp-copy-button.gripmcp-copy-button-primary.is-copy-failed {
+	background: #b32d2e;
+}
+
+.gripmcp-report {
+	display: block;
+	width: 100%;
+	margin-top: 10px;
+	padding: 10px 12px;
+	border: 1px solid var(--gm-line);
+	border-radius: 8px;
+	background: #fbfbfc;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 12px;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	resize: vertical;
+}
+
+@media screen and ( max-width: 600px ) {
+	.gripmcp-copy-button.gripmcp-copy-button-solo {
+		justify-content: center;
+		width: 100%;
+	}
+}
+
+.gripmcp-copy {
+	flex: 1 1 auto;
+	min-width: 0;
+	background: none;
+	border: none;
+	padding: 0;
+	cursor: pointer;
+	word-break: break-all;
+	font-size: 12.5px;
+	text-align: left;
+	color: #1d2327;
+}
+
+.gripmcp-copy:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+}
+
+/* A token just created, shown once in the Access tokens card above its form. */
+.gripmcp-token-new {
+	margin: 0 0 16px;
+	padding: 12px 14px;
+	background: #fcf3cd;
+	border-radius: 10px;
+}
+
+.gripmcp-token-new:focus {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+}
+
+.gripmcp-token-new-title {
+	margin: 0 0 8px;
+	color: #614a00;
+}
+
+.gripmcp-token-new .gripmcp-endpoint {
+	background: #fff;
+}
+
+.gripmcp-inline-warning {
+	display: flex;
+	gap: 8px;
+	color: #8a6d00;
+	background: #fcf3cd;
+	padding: 10px 12px;
+	border-radius: 10px;
+	margin: 0 0 14px;
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.gripmcp-inline-warning .dashicons {
+	flex: none;
+	color: #8a6d00;
+}
+
+/* A licence the free copy cannot use, in the plan card like the other
+   licence warnings there. */
+.gripmcp-plan-card .gripmcp-free-copy-notice {
+	margin: 10px 0 0;
+}
+
+/* -------------------------------------------------------------- advanced */
+
+/* A whole row that opens and closes the switches under it. It is a real
+   button, so every browser default it carries is reset here. */
+.gripmcp-wrap .gripmcp-disclosure {
+	width: 100%;
+	margin: 0;
+	border: 0;
+	border-radius: 10px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.gripmcp-disclosure .gripmcp-sub {
+	display: block;
+}
+
+.gripmcp-disclosure:hover .gripmcp-row-title,
+.gripmcp-disclosure:hover .gripmcp-disclosure-icon {
+	color: var(--gm-mid);
+}
+
+.gripmcp-disclosure:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+}
+
+.gripmcp-nested {
+	margin-left: 52px;
+	padding-left: 18px;
+	border-left: 1px solid var(--gm-line);
+}
+
+/* Under a row with no switch's place, the list starts under the row's icon,
+   as it does beside the switch's place otherwise. */
+.gripmcp-no-switches .gripmcp-nested {
+	margin-left: 0;
+}
+
+.gripmcp-disclosure-icon {
+	color: #787c82;
+	transition: transform 0.18s ease;
+}
+
+.gripmcp-disclosure-icon.is-open {
+	transform: rotate(180deg);
+}
+
+/* ------------------------------------------------------- core group list */
+
+.gripmcp-groups {
+	border-top: 1px solid #f0f0f1;
+	margin-top: 4px;
+	padding-top: 14px;
+}
+
+.gripmcp-groups-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 6px 20px;
+	margin: 0 0 12px;
+}
+
+.gripmcp-groups-grid label {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	font-size: 13px;
+	line-height: 1.5;
+	padding: 3px 0;
+}
+
+.gripmcp-groups-grid input[type="checkbox"] {
+	margin-top: 2px;
+}
+
+.gripmcp-groups-grid strong {
+	font-weight: 500;
+}
+
+.gripmcp-groups-grid span {
+	color: #50575e;
+}
+
+/* --------------------------------------------------------------- actions */
+
+.gripmcp-actions {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	flex-wrap: wrap;
+	margin: 16px 0 24px;
+}
+
+.gripmcp-save-note.is-dirty {
+	color: #8a6d00;
+	font-weight: 500;
+}
+
+.gripmcp-save-note.is-dirty::before {
+	content: "";
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 8px;
+	border-radius: 50%;
+	background: #dba617;
+	vertical-align: 1px;
+}
+
+.gripmcp-actions .gripmcp-sub {
+	flex: 1 1 auto;
+	margin: 0;
+}
+
+.gripmcp-button-brand {
+	background: var(--gm-grad);
+	color: #fff;
+	border: none;
+	border-radius: 999px;
+	padding: 9px 22px;
+	font-size: 13.5px;
+	line-height: 1.2;
+	cursor: pointer;
+	font-family: inherit;
+}
+
+.gripmcp-button-brand:hover {
+	filter: brightness(1.06);
+	color: #fff;
+}
+
+.gripmcp-button-brand:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+}
+
+.gripmcp-button-quiet {
+	background: none;
+	border: 1px solid #dcdcde;
+	border-radius: 999px;
+	padding: 6px 14px;
+	font-size: 13px;
+	cursor: pointer;
+	color: #1d2327;
+	font-family: inherit;
+}
+
+.gripmcp-button-quiet:hover {
+	border-color: var(--gm-line);
+	background: var(--gm-tint);
+}
+
+.gripmcp-button-danger {
+	background: none;
+	border: none;
+	padding: 6px 4px;
+	font-size: 13px;
+	color: #b32d2e;
+	cursor: pointer;
+	font-family: inherit;
+}
+
+.gripmcp-button-danger:hover {
+	color: #8a2424;
+	text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.gripmcp-avatar {
+	width: 30px;
+	height: 30px;
+	border-radius: 9px;
+	background: var(--gm-grad);
+	color: #fff;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 12px;
+	flex: none;
+	text-transform: uppercase;
+}
+
+.gripmcp-token-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: flex-end;
+	margin: 0 0 4px;
+}
+
+/* Each field has a visible label above it, not only a placeholder that
+   disappears as soon as someone starts typing. */
+.gripmcp-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.gripmcp-field > span {
+	font-size: 12px;
+	font-weight: 500;
+	color: #50575e;
+}
+
+.gripmcp-field-grow {
+	flex: 1 1 200px;
+	min-width: 180px;
+}
+
+.gripmcp-token-form input[type="text"] {
+	width: 100%;
+}
+
+.gripmcp-table {
+	margin-top: 8px;
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.gripmcp-status {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: 11.5px;
+	white-space: nowrap;
+}
+
+.gripmcp-status-ok {
+	background: #e6f4ea;
+	color: #1e7e34;
+}
+
+.gripmcp-status-error,
+.gripmcp-status-denied {
+	background: #fdecea;
+	color: #b71c1c;
+}
+
+.gripmcp-status-pending {
+	background: #fff4e0;
+	color: #8a5300;
+}
+
+.gripmcp-status-declined {
+	background: #f0f0f1;
+	color: #50575e;
+}
+
+.gripmcp-row-failed td {
+	background: #fdf6f6;
+}
+
+/* ----------------------------------------------------------------- plans */
+
+.gripmcp-plan-chip {
+	margin-left: 6px;
+	vertical-align: 3px;
+	font-size: 11px;
+	text-decoration: none;
+}
+
+/* A plan's name linking to the plans, where a control would otherwise be. */
+.gripmcp-chip-plan {
+	flex: none;
+	text-decoration: none;
+	color: #4a3fb0;
+}
+
+.gripmcp-chip-plan:hover,
+.gripmcp-chip-plan:focus {
+	border-color: var(--gm-mid);
+	color: #3b2f9a;
+}
+
+.gripmcp-plan-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.gripmcp-plan-head .gripmcp-sub {
+	flex: 1 1 320px;
+}
+
+.gripmcp-plan-name {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.gripmcp-plan-list {
+	margin: 6px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.gripmcp-plan-list li {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+	margin: 0 0 4px;
+	font-size: 13px;
+	color: #3c434a;
+}
+
+.gripmcp-plan-list .dashicons {
+	flex: none;
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	margin-top: 1px;
+	color: var(--gm-mid);
+}
+
+.gripmcp-plan-actions {
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+	align-items: center;
+	margin: 14px 0 0;
+}
+
+.gripmcp-plan-actions a {
+	text-decoration: none;
+}
+
+.gripmcp-groups-paid .gripmcp-paid-group {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	font-size: 13px;
+	color: #50575e;
+}
+
+.gripmcp-paid-group-text {
+	flex: 1 1 auto;
+}
+
+/* Audit log paging and export, under its table. */
+.gripmcp-audit-foot {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin-top: 12px;
+}
+
+.gripmcp-audit-foot form {
+	margin: 0 0 0 auto;
+}
+
+.gripmcp-pager {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.gripmcp-pager a {
+	text-decoration: none;
+}
+
+.gripmcp-message {
+	max-width: 420px;
+	font-size: 12px;
+	color: #50575e;
+	word-break: break-word;
+}
+
+/* The full message a log row's summary leaves out, folded under it. */
+.gripmcp-log-more {
+	margin-top: 4px;
+}
+
+.gripmcp-log-more summary {
+	cursor: pointer;
+	color: #2271b1;
+	font-size: 11.5px;
+}
+
+.gripmcp-log-more p {
+	margin: 4px 0 0;
+	white-space: pre-line;
+	color: #646970;
+}
+
+.gripmcp-pre {
+	background: #1d2327;
+	color: #e2e4e7;
+	padding: 14px;
+	border-radius: 10px;
+	overflow-x: auto;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+/* A one-line command wraps instead of scrolling sideways. */
+.gripmcp-pre-wrap {
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.gripmcp-tab-link {
+	color: #4a3fb0;
+}
+
+/* ------------------------------------------------------ standalone views
+ * The license gate is a screen of its own — it renders before the tabbed
+ * settings page exists — so it keeps a simple lockup heading. Styled here so
+ * the two screens still look like one product. */
+
+.gripmcp-title {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 4px;
+}
+
+.gripmcp-logo {
+	display: block;
+	height: 40px;
+	width: auto;
+}
+
+.gripmcp-badge {
+	display: inline-block;
+	padding: 2px 10px;
+	font-size: 12px;
+	line-height: 20px;
+	border-radius: 999px;
+	border: 1px solid var(--gm-line);
+	background: var(--gm-tint);
+	color: #4a3fb0;
+	vertical-align: middle;
+}
+
+.gripmcp-label {
+	display: block;
+	font-weight: 500;
+	margin-bottom: 4px;
+}
+
+/* -------------------------------------------------------------- utility */
+
+.gripmcp-grid-two {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 12px;
+	align-items: start;
+}
+
+@media screen and (max-width: 782px) {
+	.gripmcp-grid-two {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.gripmcp-nested {
+		margin-left: 0;
+		padding-left: 14px;
+	}
+}
+
+.gripmcp-panel[hidden] {
+	display: none;
+}
+
+/* The hidden attribute loses to any display rule above (a chip, a row), so
+   restate it for everything on this screen. */
+.gripmcp-wrap [hidden] {
+	display: none;
+}
+
+/* ------------------------------------------------------------- approvals
+ * Held calls waiting for the person live on the Approvals tab. Above the
+ * tabs there is one line saying so, the same height for 1 request or 50,
+ * so nothing else on the screen moves. In the list each request stays
+ * plain, and only what the impact check flagged gets a coloured chip. */
+
+.gripmcp-approvals-notice {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px 10px 14px;
+	margin: 0 0 14px;
+	background: #fff;
+	border: 1px solid var(--gm-line);
+	border-radius: 14px;
+	box-shadow: 0 1px 2px rgba(29, 35, 39, 0.05);
+}
+
+.gripmcp-approvals-notice .gripmcp-approvals-mark {
+	width: 30px;
+	height: 30px;
+	border-radius: 9px;
+}
+
+.gripmcp-approvals-notice .gripmcp-approvals-mark .dashicons {
+	font-size: 17px;
+	width: 17px;
+	height: 17px;
+}
+
+.gripmcp-approvals-notice-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: #50575e;
+}
+
+.gripmcp-approvals-notice-text strong {
+	font-weight: 500;
+	color: #1d2327;
+	margin-right: 4px;
+}
+
+/* Outranks .gripmcp-tab-link's colour, which would put brand text on the
+   brand gradient. */
+.gripmcp-wrap a.gripmcp-approvals-notice-button {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 8px 12px 8px 18px;
+	color: #fff;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.gripmcp-wrap a.gripmcp-approvals-notice-button:focus {
+	box-shadow: none;
+}
+
+.gripmcp-approvals-notice-button .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+}
+
+.gripmcp-tab-with-count {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.gripmcp-tab-count {
+	min-width: 20px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: #d63638;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-align: center;
+}
+
+.gripmcp-tab[aria-selected="true"] .gripmcp-tab-count {
+	background: #fff;
+	color: #4a3fb0;
+}
+
+.gripmcp-approvals {
+	background: #fff;
+	border: 1px solid var(--gm-line);
+	border-radius: 14px;
+	overflow: hidden;
+	margin: 0 0 12px;
+	box-shadow: 0 1px 2px rgba(29, 35, 39, 0.05);
+}
+
+.gripmcp-wrap a.gripmcp-approvals-refresh {
+	flex: none;
+	align-self: center;
+	text-decoration: none;
+	color: #1d2327;
+	white-space: nowrap;
+}
+
+.gripmcp-approvals-empty {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.gripmcp-approvals-empty .gripmcp-row-title {
+	margin: 0;
+}
+
+.gripmcp-approvals-empty-mark {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+	background: #e6f4ea;
+	color: #1e7e34;
+}
+
+.gripmcp-approvals-empty-mark .dashicons {
+	font-size: 20px;
+	width: 20px;
+	height: 20px;
+}
+
+.gripmcp-approvals-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	padding: 16px 20px;
+	background: var(--gm-tint);
+	border-bottom: 1px solid var(--gm-line);
+}
+
+.gripmcp-approvals-mark {
+	position: relative;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+	background: var(--gm-grad);
+	color: #fff;
+}
+
+.gripmcp-approvals-mark .dashicons {
+	font-size: 20px;
+	width: 20px;
+	height: 20px;
+}
+
+/* A slow pulse on the mark: something is waiting on a person, and it lapses. */
+.gripmcp-approvals-mark::after {
+	content: "";
+	position: absolute;
+	top: -3px;
+	right: -3px;
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	border: 2px solid #fff;
+	background: #dba617;
+	animation: gripmcp-waiting 2.4s ease-in-out infinite;
+}
+
+@keyframes gripmcp-waiting {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 1;
+	}
+
+	50% {
+		transform: scale(0.7);
+		opacity: 0.55;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.gripmcp-approvals-mark::after {
+		animation: none;
+	}
+}
+
+/* Outranks core's `.wrap h2`. */
+.gripmcp-wrap .gripmcp-approvals-title {
+	font-size: 15px;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+	line-height: 1.35;
+	margin: 0;
+	padding: 0;
+}
+
+.gripmcp-approvals-head .gripmcp-sub {
+	margin-top: 2px;
+}
+
+.gripmcp-approvals-list {
+	list-style: none;
+	margin: 0;
+	padding: 0 20px;
+}
+
+.gripmcp-approval {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	margin: 0;
+	padding: 14px 0;
+	border-top: 1px solid #f0f0f1;
+}
+
+.gripmcp-approval:first-child {
+	border-top: none;
+}
+
+.gripmcp-approval-body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.gripmcp-approval-action {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.45;
+	color: #1d2327;
+	overflow-wrap: anywhere;
+}
+
+.gripmcp-approval-via {
+	margin: 2px 0 0;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 12px;
+	line-height: 1.5;
+	color: #50575e;
+	overflow-wrap: anywhere;
+}
+
+.gripmcp-approval-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 8px;
+	margin: 8px 0 0;
+	font-size: 12.5px;
+	line-height: 1.5;
+	color: #50575e;
+}
+
+.gripmcp-approval-meta .gripmcp-chip {
+	font-size: 11.5px;
+	line-height: 1.5;
+	padding: 1px 9px;
+}
+
+.gripmcp-approval-facts {
+	min-width: 0;
+}
+
+.gripmcp-approval-fact {
+	white-space: nowrap;
+}
+
+/* Non-breaking, so the dot stays on the line of the fact before it and a
+   wrapped line never starts with one. */
+.gripmcp-approval-fact:not(:last-child)::after {
+	content: "\00a0\00b7";
+	color: #a7aaad;
+}
+
+.gripmcp-approval-fact.is-soon {
+	color: #8a5300;
+	font-weight: 500;
+}
+
+.gripmcp-chip-warn {
+	border-color: transparent;
+	background: #fcf3cd;
+	color: #8a5300;
+}
+
+.gripmcp-wrap a.gripmcp-approval-review {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 9px 14px 9px 20px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.gripmcp-wrap a.gripmcp-approval-review:focus {
+	box-shadow: none;
+}
+
+.gripmcp-approval-review .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	transition: transform 0.15s ease;
+}
+
+.gripmcp-approval-review:hover .dashicons {
+	transform: translateX(2px);
+}
+
+@media screen and ( max-width: 600px ) {
+	.gripmcp-approvals-head {
+		padding: 14px 16px;
+	}
+
+	.gripmcp-approvals-list {
+		padding: 0 16px;
+	}
+
+	.gripmcp-approval {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+	}
+
+	.gripmcp-wrap a.gripmcp-approval-review {
+		justify-content: center;
+	}
+
+	.gripmcp-approvals-notice,
+	.gripmcp-approvals-head,
+	.gripmcp-approvals-empty {
+		flex-wrap: wrap;
+	}
+
+	.gripmcp-approvals-notice-text {
+		flex-basis: calc(100% - 42px);
+	}
+
+	.gripmcp-wrap a.gripmcp-approvals-notice-button,
+	.gripmcp-wrap a.gripmcp-approvals-refresh {
+		flex: 1 1 100%;
+		justify-content: center;
+		text-align: center;
+	}
+
+	.gripmcp-approvals-head .gripmcp-row-body,
+	.gripmcp-approvals-empty .gripmcp-row-body {
+		flex-basis: calc(100% - 50px);
+	}
+}

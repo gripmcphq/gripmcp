@@ -1,0 +1,762 @@
+/*
+ * GripMCP — Freemius's Account and Contact Us pages, in GripMCP's branding,
+ * and the intro above the plans on its Pricing page.
+ *
+ * Admin\Freemius_Screens wraps Freemius's rendered templates in
+ * .gripmcp-wrap.gripmcp-fs-screen with GripMCP's header; this file restyles
+ * what Freemius draws inside, on top of the SDK's account.css and common.css.
+ * Rules are scoped to .gripmcp-fs-screen plus Freemius's own IDs so they
+ * outrank the SDK's and touch nothing else in wp-admin. The header, chips,
+ * cards and buttons come from admin.css, loaded first.
+ *
+ * Preview without a site: tools/freemius-preview in the repository.
+ */
+
+/* ---------------------------------------------------------------- frame */
+
+.gripmcp-fs-screen {
+	--gm-ink: #1d2327;
+	--gm-text: #3c434a;
+	--gm-muted: #646970;
+	--gm-rule: #eef0f4;
+	--gm-card-line: #dcdcde;
+	color: var(--gm-text);
+}
+
+.gripmcp-fs-screen .wrap.fs-section,
+.gripmcp-fs-screen #fs_contact.wrap {
+	margin: 0;
+}
+
+.gripmcp-fs-screen #poststuff {
+	padding-top: 0;
+	min-width: 0;
+}
+
+.gripmcp-fs-screen .has-right-sidebar .has-sidebar-content {
+	margin-right: 0;
+}
+
+/* ---------------------------------------------------------------- cards */
+
+.gripmcp-fs-account #fs_account .postbox,
+.gripmcp-fs-account #fs_account .widefat {
+	max-width: none;
+}
+
+.gripmcp-fs-account #fs_account .postbox {
+	position: relative;
+	background: #fff;
+	border: 1px solid var(--gm-card-line);
+	border-radius: 14px;
+	box-shadow: none;
+	overflow: hidden;
+	margin-bottom: 14px;
+}
+
+.gripmcp-fs-account #fs_account h3,
+.gripmcp-fs-account #fs_account .postbox h3 {
+	font-size: 15px;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+	line-height: 1.4;
+	color: var(--gm-ink);
+	margin: 0;
+	padding: 16px 20px;
+	border-bottom: 1px solid var(--gm-rule);
+}
+
+.gripmcp-fs-account #fs_account h3 .dashicons {
+	font-size: 18px;
+	width: 22px;
+	height: 22px;
+	line-height: 22px;
+	margin-right: 4px;
+	color: var(--gm-mid);
+}
+
+.gripmcp-fs-account #fs_account .inside {
+	margin: 0;
+	padding: 0;
+}
+
+/* Deactivate License • Change Plan • Sync: small pill links, no bullets. */
+.gripmcp-fs-account #fs_account .fs-header-actions {
+	top: 12px;
+	right: 16px;
+	font-size: 12.5px;
+}
+
+.gripmcp-fs-account #fs_account .fs-header-actions ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+
+.gripmcp-fs-account #fs_account .fs-header-actions li {
+	float: none;
+	margin: 0;
+}
+
+.gripmcp-fs-account #fs_account .fs-header-actions li:not(:has(*)) {
+	display: none;
+}
+
+.gripmcp-fs-account #fs_account .fs-header-actions li a {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 12px;
+	border: 1px solid var(--gm-card-line);
+	border-radius: 999px;
+	color: var(--gm-ink);
+	background: #fff;
+	line-height: 1.5;
+}
+
+.gripmcp-fs-account #fs_account .fs-header-actions li a:hover {
+	border-color: var(--gm-line);
+	background: var(--gm-tint);
+}
+
+.gripmcp-fs-account #fs_account .fs-header-actions li a:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.gripmcp-fs-account #fs_account .fs-header-actions i.dashicons {
+	font-size: 14px;
+	width: 14px;
+	height: 14px;
+	color: var(--gm-mid);
+}
+
+/* Deactivate License is the one that takes the plan away. */
+.gripmcp-fs-account #fs_account .fs-header-actions .fs-deactivate-license,
+.gripmcp-fs-account #fs_account .fs-header-actions .fs-deactivate-license i.dashicons {
+	color: #b32d2e;
+}
+
+.gripmcp-fs-account #fs_account .fs-header-actions form {
+	margin: 0;
+}
+
+/* ---------------------------------------------------------- account rows */
+
+.gripmcp-fs-account .fs-key-value-table {
+	border-collapse: collapse;
+}
+
+.gripmcp-fs-account .fs-key-value-table tr,
+.gripmcp-fs-account .fs-key-value-table tr.alternate,
+.gripmcp-fs-account .fs-key-value-table tr.fs-odd {
+	background: none;
+}
+
+.gripmcp-fs-account .fs-key-value-table tr + tr td {
+	border-top: 1px solid var(--gm-rule);
+}
+
+/* The beta switch belongs to the version above it. */
+.gripmcp-fs-account .fs-key-value-table tr.fs-field-beta_program td {
+	border-top: none;
+	padding-top: 0;
+}
+
+.gripmcp-fs-account .fs-key-value-table td {
+	padding: 12px 20px;
+	vertical-align: middle;
+}
+
+.gripmcp-fs-account .fs-key-value-table tr td:first-child {
+	width: 150px;
+	text-align: left;
+	color: var(--gm-muted);
+}
+
+.gripmcp-fs-account .fs-key-value-table tr td:first-child nobr {
+	font-weight: 400;
+	font-size: 13px;
+}
+
+.gripmcp-fs-account .fs-key-value-table code,
+.gripmcp-fs-account .fs-key-value-table var {
+	background: none;
+	padding: 0;
+	margin: 0 6px 0 0;
+	color: var(--gm-ink);
+	font-family: inherit;
+	font-size: 14px;
+	line-height: 28px;
+}
+
+/* Keys and IDs stay monospaced, where every character matters. */
+.gripmcp-fs-account .fs-key-value-table tr.fs-field-license_key code,
+.gripmcp-fs-account .fs-key-value-table input[type="text"] {
+	font-family: Consolas, Monaco, "Andale Mono", monospace;
+	font-size: 13px;
+	color: #3c434a;
+}
+
+.gripmcp-fs-account .fs-key-value-table input[type="text"] {
+	font-weight: 400;
+	border: 1px solid var(--gm-card-line);
+	border-radius: 8px;
+	padding: 4px 10px;
+	background: #f6f7f9;
+}
+
+/* The plan's name, in the brand gradient. */
+.gripmcp-fs-account .fs-key-value-table tr.fs-field-plan code {
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	background: var(--gm-grad);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+
+.gripmcp-fs-account .fs-key-value-table tr.fs-field-plan .fs-tag {
+	margin-right: 6px;
+}
+
+.gripmcp-fs-account #fs_account .fs-key-value-table tr.fs-field-plan .button-group {
+	float: right;
+}
+
+.gripmcp-fs-account .fs-key-value-table tr.fs-field-beta_program label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--gm-muted);
+	font-size: 12.5px;
+}
+
+.gripmcp-fs-account .fs-key-value-table tr.fs-field-beta_program input[type="checkbox"] {
+	margin: 0;
+}
+
+.gripmcp-fs-account .fs-key-value-table tr td.fs-right {
+	white-space: nowrap;
+}
+
+/* Show technical details (assets/js/freemius-screens.js). Freemius sets
+   its rows to display: block on phones, which would beat [hidden]. */
+.gripmcp-fs-account #fs_account #fs_account_details tr[hidden] {
+	display: none;
+}
+
+.gripmcp-fs-account .gripmcp-fs-tech-toggle {
+	display: block;
+	width: 100%;
+	text-align: left;
+	padding: 11px 20px;
+	border: none;
+	border-top: 1px solid var(--gm-rule);
+	background: #fafbfc;
+	color: var(--gm-muted);
+	font-family: inherit;
+	font-size: 12.5px;
+	cursor: pointer;
+}
+
+.gripmcp-fs-account .gripmcp-fs-tech-toggle::before {
+	content: "";
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin: 0 8px 2px 2px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform 0.15s ease;
+}
+
+.gripmcp-fs-account .gripmcp-fs-tech-toggle[aria-expanded="true"]::before {
+	transform: rotate(45deg);
+}
+
+.gripmcp-fs-account .gripmcp-fs-tech-toggle:hover {
+	color: var(--gm-ink);
+	background: var(--gm-tint);
+}
+
+.gripmcp-fs-account .gripmcp-fs-tech-toggle:focus-visible {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: -2px;
+}
+
+/* ------------------------------------------------------------------ tags */
+
+.gripmcp-fs-screen label.fs-tag,
+.gripmcp-fs-screen span.fs-tag {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: 11.5px;
+	font-weight: 400;
+	line-height: 1.7;
+	vertical-align: middle;
+	background: var(--gm-tint);
+	color: #4a3fb0;
+}
+
+.gripmcp-fs-screen label.fs-tag.fs-success,
+.gripmcp-fs-screen span.fs-tag.fs-success {
+	background: #e6f4ea;
+	color: #1e7e34;
+}
+
+.gripmcp-fs-screen label.fs-tag.fs-warn,
+.gripmcp-fs-screen span.fs-tag.fs-warn {
+	background: #fff4e0;
+	color: #8a5300;
+}
+
+.gripmcp-fs-screen label.fs-tag.fs-error,
+.gripmcp-fs-screen span.fs-tag.fs-error {
+	background: #fdecea;
+	color: #b71c1c;
+}
+
+/* --------------------------------------------------------------- buttons */
+
+.gripmcp-fs-account #fs_account .button,
+.gripmcp-fs-account #fs_account input[type="submit"].button {
+	min-height: 0;
+	padding: 4px 14px;
+	border: 1px solid var(--gm-card-line);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--gm-ink);
+	font-size: 12.5px;
+	line-height: 1.6;
+	box-shadow: none;
+}
+
+.gripmcp-fs-account #fs_account .button:hover {
+	border-color: var(--gm-line);
+	background: var(--gm-tint);
+	color: var(--gm-ink);
+}
+
+.gripmcp-fs-account #fs_account .button:focus {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.gripmcp-fs-account #fs_account a.button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.gripmcp-fs-account #fs_account .button .dashicons {
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+	line-height: 1;
+}
+
+.gripmcp-fs-account #fs_account .button-primary,
+.gripmcp-fs-account #fs_account .button.button-primary {
+	background: var(--gm-grad);
+	border-color: transparent;
+	color: #fff;
+}
+
+.gripmcp-fs-account #fs_account .button-primary:hover {
+	filter: brightness(1.06);
+	background: var(--gm-grad);
+	color: #fff;
+}
+
+/* Freemius's joined button pairs become separate pills. */
+.gripmcp-fs-account #fs_account .button-group {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	vertical-align: middle;
+}
+
+.gripmcp-fs-account #fs_account .button-group > .button,
+.gripmcp-fs-account #fs_account .button-group > form,
+.gripmcp-fs-account #fs_account .button-group > form > .button {
+	float: none;
+	margin: 0;
+	border-radius: 999px;
+}
+
+.gripmcp-fs-account #fs_account .fs-right .button + .button,
+.gripmcp-fs-account #fs_account .fs-right form + form {
+	margin-left: 6px;
+}
+
+/* ------------------------------------------------- sites, billing, payments */
+
+.gripmcp-fs-account #fs_account .widefat {
+	border: none;
+	box-shadow: none;
+}
+
+.gripmcp-fs-account #fs_account .widefat thead th,
+.gripmcp-fs-account #fs_account .widefat thead td {
+	padding: 10px 20px;
+	border-bottom: 1px solid var(--gm-rule);
+	color: var(--gm-muted);
+	font-size: 12px;
+	font-weight: 500;
+	letter-spacing: 0.02em;
+}
+
+.gripmcp-fs-account #fs_account .widefat tbody td {
+	padding: 10px 20px;
+	vertical-align: middle;
+	border-top: 1px solid var(--gm-rule);
+}
+
+.gripmcp-fs-account #fs_account .widefat tbody tr:first-child td {
+	border-top: none;
+}
+
+.gripmcp-fs-account #fs_account .widefat tr.alternate {
+	background: none;
+}
+
+.gripmcp-fs-account #fs_sites .fs-header-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.gripmcp-fs-account #fs_sites .fs-search {
+	border: 1px solid var(--gm-card-line);
+	border-radius: 999px;
+	padding: 3px 12px;
+	font-size: 12.5px;
+}
+
+.gripmcp-fs-account #fs_sites .fs-scrollable-table .fs-table-body {
+	border: none;
+	border-top: 1px solid var(--gm-rule);
+}
+
+.gripmcp-fs-account #fs_billing {
+	padding-bottom: 16px;
+}
+
+.gripmcp-fs-account #fs_billing_address {
+	margin: 12px 0 0;
+	padding: 0 15px;
+	border-spacing: 0;
+}
+
+.gripmcp-fs-account #fs_billing_address span {
+	font-weight: 400;
+	font-size: 12.5px;
+	color: var(--gm-muted);
+}
+
+.gripmcp-fs-account #fs_billing_address input,
+.gripmcp-fs-account #fs_billing_address select {
+	border: 1px solid var(--gm-card-line);
+	border-radius: 8px;
+	padding: 5px 10px;
+	min-height: 34px;
+}
+
+.gripmcp-fs-account #fs_billing_address input:focus,
+.gripmcp-fs-account #fs_billing_address select:focus {
+	border-color: var(--gm-mid);
+	box-shadow: 0 0 0 1px var(--gm-mid);
+}
+
+.gripmcp-fs-account #fs_billing_address.fs-read-mode input,
+.gripmcp-fs-account #fs_billing_address.fs-read-mode select {
+	border-color: transparent;
+	border-bottom: 1px dashed var(--gm-card-line);
+	border-radius: 0;
+	padding-left: 0;
+	background: none;
+	color: var(--gm-text);
+}
+
+.gripmcp-fs-account #fs_billing_address button.button {
+	width: auto;
+	margin-top: 6px;
+}
+
+/* ------------------------------------------------------------ contact us */
+
+.gripmcp-fs-contact-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 300px;
+	gap: 16px;
+	align-items: start;
+}
+
+.gripmcp-fs-contact-form {
+	background: #fff;
+	border: 1px solid var(--gm-card-line);
+	border-radius: 14px;
+	overflow: hidden;
+	padding: 6px 6px 0;
+	min-height: 420px;
+}
+
+/* Freemius pulls this page to the screen's edges; here it sits in a card. */
+.gripmcp-fs-contact .fs-full-size-wrapper {
+	margin: 0;
+}
+
+.gripmcp-fs-contact #fs_frame iframe {
+	display: block;
+	border-radius: 10px;
+}
+
+/* "Secure HTTPS contact page…" — a quiet line in the card, not a bar
+   pinned over the top of wp-admin. */
+.gripmcp-fs-contact .fs-secure-notice {
+	position: static;
+	left: auto;
+	right: auto;
+	top: auto;
+	z-index: auto;
+	margin: 0 0 6px;
+	padding: 8px 12px;
+	border-radius: 10px;
+	background: #f2f8f3;
+	box-shadow: none;
+	color: #1e7e34;
+	font-size: 12px;
+	opacity: 1;
+	text-align: left;
+}
+
+.gripmcp-fs-contact .fs-secure-notice .dashicons {
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+	vertical-align: -3px;
+}
+
+.gripmcp-fs-contact .fs-secure-notice a.fs-security-proof {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.gripmcp-fs-contact-aside .gripmcp-card {
+	margin-bottom: 12px;
+}
+
+.gripmcp-fs-contact-aside .gripmcp-eyebrow {
+	margin-bottom: 8px;
+}
+
+.gripmcp-fs-aside-lead {
+	margin: 0 0 8px;
+}
+
+.gripmcp-fs-aside-text {
+	margin: 0 0 10px;
+	font-size: 13px;
+	line-height: 1.55;
+	color: var(--gm-text);
+}
+
+.gripmcp-fs-aside-muted {
+	color: var(--gm-muted);
+	font-size: 12.5px;
+	margin-bottom: 0;
+}
+
+.gripmcp-fs-aside-list {
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.gripmcp-fs-aside-list li {
+	position: relative;
+	margin: 0 0 6px;
+	padding-left: 16px;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.gripmcp-fs-aside-list li::before {
+	content: "";
+	position: absolute;
+	left: 2px;
+	top: 0.55em;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--gm-grad);
+}
+
+.gripmcp-fs-aside-button {
+	display: inline-block;
+	text-decoration: none;
+}
+
+.gripmcp-fs-screen .gripmcp-header .gripmcp-button-quiet {
+	text-decoration: none;
+}
+
+.gripmcp-fs-screen .gripmcp-header .gripmcp-chip {
+	margin-left: 6px;
+	vertical-align: 2px;
+}
+
+/* ----------------------------------------------------------------- phone */
+
+@media screen and (max-width: 960px) {
+	.gripmcp-fs-contact-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.gripmcp-fs-screen.gripmcp-wrap {
+		margin-right: 10px;
+	}
+}
+
+@media screen and (max-width: 639px) {
+	.gripmcp-fs-account #fs_account .fs-header-actions {
+		position: static;
+		padding: 10px 16px 12px;
+		margin: 0;
+		border-bottom: 1px solid var(--gm-rule);
+	}
+
+	.gripmcp-fs-account .fs-key-value-table tr td:first-child {
+		width: auto;
+		padding-bottom: 0;
+	}
+
+	/* Label, value and buttons stack; an empty button cell adds only the
+	   row's bottom space. */
+	.gripmcp-fs-account #fs_account #fs_account_details tr td:nth-child(2) {
+		padding: 4px 20px 0;
+	}
+
+	.gripmcp-fs-account #fs_account #fs_account_details tr td.fs-right {
+		padding: 0 20px 12px;
+	}
+
+	.gripmcp-fs-account #fs_account #fs_account_details tr td.fs-right .button,
+	.gripmcp-fs-account #fs_account #fs_account_details tr td.fs-right form {
+		margin-top: 8px;
+	}
+
+	.gripmcp-fs-account #fs_account #fs_account_details tr.fs-field-plan td:nth-child(2) {
+		padding-bottom: 12px;
+	}
+
+	.gripmcp-fs-account .fs-key-value-table tr + tr td:not(:first-child) {
+		border-top: none;
+	}
+
+	.gripmcp-fs-account #fs_account .fs-key-value-table tr.fs-field-plan .button-group {
+		float: none;
+		display: flex;
+		margin: 10px 0 0;
+	}
+}
+
+/* --------------------------------------------------------------- pricing */
+
+/* The intro above Freemius's plan cards, lined up with the pricing app,
+   which Freemius pulls 20px left into wp-admin's gutter. */
+.gripmcp-fs-pricing-intro {
+	max-width: none;
+	margin: 16px 20px 0 -20px;
+}
+
+.gripmcp-fs-pricing-intro .gripmcp-card {
+	margin: 0;
+	border-color: #e3e8f2;
+	border-radius: 16px;
+	padding: 20px 24px;
+}
+
+.gripmcp-fs-pricing-lead {
+	font-size: 14px;
+	line-height: 1.6;
+	color: #172033;
+	margin: 0 0 16px;
+	max-width: 820px;
+}
+
+.gripmcp-fs-pricing-plans {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.gripmcp-fs-pricing-plans li {
+	margin: 0;
+	padding: 12px 14px;
+	border: 1px solid #e3e8f2;
+	border-radius: 12px;
+	background: #f5f7fc;
+}
+
+.gripmcp-fs-pricing-plans li.is-current {
+	border-color: rgba(92, 116, 245, 0.45);
+	background: #eef2fe;
+}
+
+.gripmcp-fs-pricing-plan {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 2px;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: #172033;
+}
+
+.gripmcp-fs-pricing-free {
+	font-size: 12px;
+	font-weight: 400;
+	color: #646f86;
+}
+
+.gripmcp-fs-pricing-plans .gripmcp-sub {
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+
+/* Fewer than four plans (the plugin from WordPress.org): they share the row. */
+.gripmcp-fs-pricing-plans.is-short {
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+@media screen and (max-width: 1000px) {
+	.gripmcp-fs-pricing-plans {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* Freemius's common.css moves the app to -10px at this width. */
+@media screen and (max-width: 600px) {
+	.gripmcp-fs-pricing-intro {
+		margin: 12px 10px 0 -10px;
+	}
+
+	.gripmcp-fs-pricing-plans {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
