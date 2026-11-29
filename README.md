@@ -3,7 +3,6 @@
 # GripMCP: MCP server for WordPress
 
 [![WordPress.org version](https://img.shields.io/wordpress/plugin/v/gripmcp?label=WordPress.org)](https://wordpress.org/plugins/gripmcp/)
-[![Active installs](https://img.shields.io/wordpress/plugin/installs/gripmcp)](https://wordpress.org/plugins/gripmcp/)
 [![Rating](https://img.shields.io/wordpress/plugin/rating/gripmcp)](https://wordpress.org/plugins/gripmcp/#reviews)
 [![License: GPL v2 or later](https://img.shields.io/badge/license-GPLv2%2B-blue)](LICENSE)
 
