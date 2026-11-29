@@ -77,7 +77,7 @@ To report a security issue, see [SECURITY.md](SECURITY.md).
 
 ## About this repository
 
-This repository mirrors the free plugin exactly as it is released on WordPress.org, one commit and tag per release. Install from WordPress.org to get automatic updates.
+This repository mirrors the free plugin as it is released on WordPress.org, one commit and tag per release; each release tag is an exact copy. Until the next release, `LICENSE` on the main branch already holds the full GPLv2 text, which that release will ship (1.0.2 ships a short GPL notice). Install from WordPress.org to get automatic updates.
 
 ## License
 
