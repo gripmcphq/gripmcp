@@ -16,6 +16,8 @@ Connect Claude and other AI assistants to WordPress over MCP. Every action runs 
 
 The assistant never gets more power than the person who connected it. Every action is checked against that WordPress user's real role and capabilities, deletions wait for your approval unless you choose otherwise, and the endpoint stays off until you switch it on.
 
+https://youtu.be/RNrirPGc0oU
+
 = Connect in a minute =
 
 * **One address.** Your site answers at its own address followed by `/mcp`.
@@ -133,6 +135,15 @@ Settings that stop every app from connecting, such as a switched-off endpoint, a
 = Which versions of WordPress and PHP does it support? =
 
 WordPress 6.2 or later, tested up to 7.1. PHP 7.4 or later, tested up to 8.5.
+
+== Screenshots ==
+
+1. Switch the endpoint on and copy your site's address.
+2. Approve the connection in WordPress. You see where access is going.
+3. A draft post created through GripMCP, previewed on the site.
+4. By default, deletions wait for your approval.
+5. Choose how deletions are handled and who can connect.
+6. See connected apps and revoke access at any time.
 
 == Changelog ==
 
