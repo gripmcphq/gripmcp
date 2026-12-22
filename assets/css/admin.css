@@ -893,6 +893,72 @@ a.gripmcp-copy-button {
 	color: #50575e;
 }
 
+/* ------------------------------------------------------ who can connect */
+
+.gripmcp-roles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 14px 0 4px;
+}
+
+.gripmcp-role {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	max-width: 100%;
+	box-sizing: border-box;
+	padding: 7px 14px 7px 11px;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	background: #fff;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: #3c434a;
+	overflow-wrap: anywhere;
+	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.gripmcp-role:not(.is-locked):hover {
+	border-color: #a7aaad;
+}
+
+.gripmcp-wrap .gripmcp-role input[type="checkbox"] {
+	flex: none;
+	margin: 0;
+}
+
+.gripmcp-role:has(input:checked) {
+	border-color: rgba(92, 116, 245, 0.48);
+	background: #f3f5fe;
+	color: #4a3fb0;
+}
+
+.gripmcp-role:has(input:focus-visible) {
+	outline: 2px solid var(--gm-mid);
+	outline-offset: 1px;
+}
+
+.gripmcp-role.is-locked {
+	border-color: #e2e4e7;
+	background: #f6f7f7;
+	color: #50575e;
+}
+
+.gripmcp-role .dashicons {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+}
+
+.gripmcp-role-note {
+	font-size: 11.5px;
+	font-weight: 400;
+	color: #646970;
+}
+
 /* --------------------------------------------------------------- actions */
 
 .gripmcp-actions {
@@ -1513,6 +1579,111 @@ a.gripmcp-copy-button {
 	border-top: none;
 }
 
+/* Deciding several at once: Select all and the two buttons, above the list. */
+.gripmcp-approvals-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 20px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.gripmcp-approvals-all {
+	display: inline-flex;
+	align-items: center;
+	gap: 18px;
+	font-size: 13px;
+	font-weight: 500;
+	color: #1d2327;
+}
+
+.gripmcp-approvals-bar [hidden],
+.gripmcp-approval [hidden] {
+	display: none !important;
+}
+
+/* A decided request keeps the space of its box, so the rows stay in line. */
+.gripmcp-approval .gripmcp-approval-pick[hidden] {
+	display: inline-block !important;
+	visibility: hidden;
+}
+
+.gripmcp-wrap .gripmcp-approvals-all input[type="checkbox"],
+.gripmcp-wrap input[type="checkbox"].gripmcp-approval-pick {
+	flex: none;
+	margin: 0;
+}
+
+/* On the request's first line, as in WordPress's own lists: a 16px box
+   centred on the 14px x 1.45 title line. */
+.gripmcp-wrap input[type="checkbox"].gripmcp-approval-pick {
+	align-self: flex-start;
+	margin-top: 2px;
+}
+
+/* WordPress makes checkboxes 25px from 782px down. */
+@media screen and (max-width: 782px) {
+	.gripmcp-wrap input[type="checkbox"].gripmcp-approval-pick {
+		margin-top: -2px;
+	}
+}
+
+.gripmcp-approvals-status {
+	flex: 1 1 0;
+	min-width: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #50575e;
+}
+
+.gripmcp-approvals-status:focus {
+	outline: none;
+}
+
+.gripmcp-approvals-bar button {
+	padding: 7px 16px;
+	font-size: 13px;
+	line-height: 1.3;
+}
+
+.gripmcp-approvals-bar button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+	filter: none;
+}
+
+.gripmcp-approvals-high {
+	flex: 1 1 100%;
+	margin: 0;
+	font-size: 13px;
+	color: #50575e;
+}
+
+.gripmcp-approval-result {
+	margin: 8px 0 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #50575e;
+	overflow-wrap: anywhere;
+}
+
+.gripmcp-approval-result.is-good {
+	color: #1a6b33;
+}
+
+.gripmcp-approval-result.is-bad {
+	color: #b32d2e;
+}
+
+.gripmcp-approval.is-settled .gripmcp-approval-meta {
+	display: none;
+}
+
+.gripmcp-approval.is-settled .gripmcp-approval-action {
+	color: #50575e;
+}
+
 .gripmcp-approval-body {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -1613,13 +1784,34 @@ a.gripmcp-copy-button {
 		padding: 0 16px;
 	}
 
-	.gripmcp-approval {
-		flex-direction: column;
-		align-items: stretch;
+	.gripmcp-approvals-bar {
+		padding: 12px 16px;
+	}
+
+	.gripmcp-approvals-all {
 		gap: 12px;
 	}
 
+	.gripmcp-approvals-status {
+		flex-basis: 60%;
+	}
+
+	.gripmcp-approvals-bar button {
+		flex: 1 1 40%;
+	}
+
+	.gripmcp-approval {
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 12px;
+	}
+
+	.gripmcp-approval-body {
+		flex-basis: calc(100% - 42px);
+	}
+
 	.gripmcp-wrap a.gripmcp-approval-review {
+		flex: 1 1 100%;
 		justify-content: center;
 	}
 

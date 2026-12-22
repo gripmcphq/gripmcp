@@ -465,6 +465,7 @@ final class Approval_Request {
 		$out     = array();
 		$index   = self::index();
 		$stale   = array();
+		$order   = array();
 
 		foreach ( $index as $approval_id => $_meta ) {
 			$session = self::get( (string) $approval_id );
@@ -487,6 +488,8 @@ final class Approval_Request {
 
 			$session['id'] = (string) $approval_id;
 			$out[]         = $session;
+
+			$order[ $session['id'] ] = count( $order );
 		}
 
 		// Only write when something actually rotted, so listing stays a read.
@@ -497,10 +500,14 @@ final class Approval_Request {
 			self::index_save( $index );
 		}
 
+		// Several asked for in the same second keep the order they came in, so
+		// the list read backwards is the order the assistant meant.
 		usort(
 			$out,
-			static function ( array $a, array $b ): int {
-				return (int) ( $b['created'] ?? 0 ) <=> (int) ( $a['created'] ?? 0 );
+			static function ( array $a, array $b ) use ( $order ): int {
+				$newer = (int) ( $b['created'] ?? 0 ) <=> (int) ( $a['created'] ?? 0 );
+
+				return 0 !== $newer ? $newer : $order[ $b['id'] ] <=> $order[ $a['id'] ];
 			}
 		);
 

@@ -23,7 +23,7 @@ Then open **GripMCP** in the admin menu, switch the endpoint on, and copy your a
 
 ## Connect
 
-**Claude (web, desktop or mobile):** Settings → Connectors → Add custom connector. Paste your site's address, sign in to WordPress and approve.
+**Claude (web, desktop or mobile):** choose Add custom connector, paste your site's address, sign in to WordPress and approve.
 
 **Claude Code:** create a token on GripMCP's **Access** tab, then run:
 
@@ -77,7 +77,7 @@ To report a security issue, see [SECURITY.md](SECURITY.md).
 
 ## About this repository
 
-This repository mirrors the free plugin as it is released on WordPress.org, one commit and tag per release; each release tag is an exact copy. Until the next release, `LICENSE` on the main branch already holds the full GPLv2 text, which that release will ship (1.0.2 ships a short GPL notice). Install from WordPress.org to get automatic updates.
+This repository mirrors the free plugin as it is released on WordPress.org, one commit and tag per release; each release tag is an exact copy. Install from WordPress.org to get automatic updates.
 
 ## License
 

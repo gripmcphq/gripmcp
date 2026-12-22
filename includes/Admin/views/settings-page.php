@@ -162,6 +162,7 @@ $destructive_choices = array(
 // Roles that can be allowed to connect. Administrators always can, so they
 // get no checkbox.
 $connect_roles = wp_roles()->get_names();
+$admin_role    = $connect_roles['administrator'] ?? 'Administrator';
 unset( $connect_roles['administrator'] );
 $allowed_roles = $this->settings->allowed_roles();
 
@@ -415,13 +416,7 @@ $no_groups_on = empty( $enabled_groups );
 			<p class="gripmcp-approvals-notice-text">
 				<strong>
 					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: %d: number of actions waiting for approval. */
-							_n( '%d action is waiting for your approval.', '%d actions are waiting for your approval.', count( $approvals ), 'gripmcp' ),
-							count( $approvals )
-						)
-					);
+					echo esc_html( \GripMCP\Transport\Approval_Endpoint::waiting_notice( count( $approvals ) ) );
 					?>
 				</strong>
 				<span><?php esc_html_e( 'Nothing changes on the site until someone approves.', 'gripmcp' ); ?></span>
@@ -560,7 +555,7 @@ $no_groups_on = empty( $enabled_groups );
 					<input type="checkbox" class="gripmcp-switch" id="gripmcp-oauth" name="oauth_enabled" value="1" <?php checked( ! empty( $settings['oauth_enabled'] ) ); ?> />
 					<div class="gripmcp-row-body">
 						<label class="gripmcp-row-title" for="gripmcp-oauth"><?php esc_html_e( 'One-click connect (OAuth)', 'gripmcp' ); ?></label>
-						<p class="gripmcp-sub"><?php esc_html_e( 'The easy way to connect: in Claude, open Settings → Connectors, add a custom connector and paste the address above, then sign in to WordPress and click Approve. No token to copy. The assistant can do only what your account can do. Turn this off to allow connections with an access token only.', 'gripmcp' ); ?></p>
+						<p class="gripmcp-sub"><?php esc_html_e( 'The easy way to connect: in Claude, choose Add custom connector and paste the address above, then sign in to WordPress and click Approve. No token to copy. The assistant can do only what your account can do. Turn this off to allow connections with an access token only.', 'gripmcp' ); ?></p>
 						<?php if ( isset( $support_blockers['no_sign_in'] ) ) : ?>
 							<p class="gripmcp-inline-warning" style="margin:10px 0 0">
 								<span class="dashicons dashicons-warning" aria-hidden="true"></span>
@@ -925,17 +920,21 @@ $no_groups_on = empty( $enabled_groups );
 						<span class="gripmcp-row-title" id="gripmcp-roles-title">
 							<span class="dashicons dashicons-groups gripmcp-row-icon" aria-hidden="true"></span><?php esc_html_e( 'Who can connect', 'gripmcp' ); ?>
 						</span>
-						<p class="gripmcp-sub"><?php esc_html_e( 'Administrators always can. Tick a role to let its accounts connect an app too; each account can still only do what its role allows.', 'gripmcp' ); ?></p>
-						<?php if ( ! empty( $connect_roles ) ) : ?>
-							<div class="gripmcp-groups-grid" role="group" aria-labelledby="gripmcp-roles-title">
-								<?php foreach ( $connect_roles as $gripmcp_role => $gripmcp_role_name ) : ?>
-									<label>
-										<input type="checkbox" name="allowed_roles[]" value="<?php echo esc_attr( $gripmcp_role ); ?>" <?php checked( in_array( $gripmcp_role, $allowed_roles, true ) ); ?> />
-										<span><strong><?php echo esc_html( translate_user_role( $gripmcp_role_name ) ); ?></strong></span>
-									</label>
-								<?php endforeach; ?>
-							</div>
-						<?php endif; ?>
+						<p class="gripmcp-sub"><?php esc_html_e( 'Choose which roles can connect an app. Each account can still only do what its role allows.', 'gripmcp' ); ?></p>
+						<div class="gripmcp-roles" role="group" aria-labelledby="gripmcp-roles-title">
+							<?php // Administrators always can, so this one is shown, not offered: nothing is sent for it. ?>
+							<span class="gripmcp-role is-locked">
+								<span class="dashicons dashicons-lock" aria-hidden="true"></span>
+								<span><?php echo esc_html( translate_user_role( $admin_role ) ); ?></span>
+								<span class="gripmcp-role-note"><?php esc_html_e( 'Always', 'gripmcp' ); ?></span>
+							</span>
+							<?php foreach ( $connect_roles as $gripmcp_role => $gripmcp_role_name ) : ?>
+								<label class="gripmcp-role">
+									<input type="checkbox" name="allowed_roles[]" value="<?php echo esc_attr( $gripmcp_role ); ?>" <?php checked( in_array( $gripmcp_role, $allowed_roles, true ) ); ?> />
+									<span><?php echo esc_html( translate_user_role( $gripmcp_role_name ) ); ?></span>
+								</label>
+							<?php endforeach; ?>
+						</div>
 						<input type="hidden" name="rendered_roles" value="1" />
 					</div>
 				</div>
@@ -1700,9 +1699,11 @@ RewriteRule ^(.*) - [E=HTTP_AUTHORIZATION:%1]
 	 * Held calls the person can decide. The assistant gives each one's link
 	 * in the chat; this tab is the way back to it when that link is lost, or
 	 * when someone other than the person chatting decides. Review opens the
-	 * same approval page the link does, so approving still happens there,
-	 * with the details and the impact check in front of the person. The tab
-	 * exists while the site holds calls for approval at all.
+	 * same approval page the link does, with the details and the impact
+	 * check in front of the person. Ticked requests can be decided together
+	 * from here, except that a high-risk one is only ever approved on its own
+	 * page (Approval_Endpoint::settle() holds to that too). The tab exists
+	 * while the site holds calls for approval at all.
 	 */
 	?>
 	<div class="gripmcp-panel" id="gripmcp-panel-approvals" role="tabpanel" aria-labelledby="gripmcp-tab-approvals" hidden>
@@ -1710,7 +1711,7 @@ RewriteRule ^(.*) - [E=HTTP_AUTHORIZATION:%1]
 			<div class="gripmcp-card gripmcp-card-pad gripmcp-approvals-empty">
 				<span class="gripmcp-approvals-empty-mark" aria-hidden="true"><span class="dashicons dashicons-yes-alt"></span></span>
 				<div class="gripmcp-row-body">
-					<p class="gripmcp-row-title"><?php esc_html_e( 'Nothing is waiting for your approval', 'gripmcp' ); ?></p>
+					<p class="gripmcp-row-title"><?php echo esc_html( \GripMCP\Transport\Approval_Endpoint::waiting_title( 0 ) ); ?></p>
 					<p class="gripmcp-sub">
 						<?php
 						echo esc_html(
@@ -1733,16 +1734,10 @@ RewriteRule ^(.*) - [E=HTTP_AUTHORIZATION:%1]
 					<div class="gripmcp-row-body">
 						<h2 class="gripmcp-approvals-title" id="gripmcp-approvals-title">
 							<?php
-							echo esc_html(
-								sprintf(
-									/* translators: %d: number of actions waiting for approval. */
-									_n( '%d action is waiting for your approval', '%d actions are waiting for your approval', $gripmcp_waiting, 'gripmcp' ),
-									$gripmcp_waiting
-								)
-							);
+							echo esc_html( \GripMCP\Transport\Approval_Endpoint::waiting_title( $gripmcp_waiting ) );
 							?>
 						</h2>
-						<p class="gripmcp-sub">
+						<p class="gripmcp-sub" id="gripmcp-approvals-intro">
 							<?php
 							echo esc_html(
 								sprintf(
@@ -1756,6 +1751,35 @@ RewriteRule ^(.*) - [E=HTTP_AUTHORIZATION:%1]
 					</div>
 					<?php // The list is as it was when the page loaded; new requests show after this. ?>
 					<a class="gripmcp-button-quiet gripmcp-approvals-refresh" href="<?php echo esc_url( \GripMCP\Admin\Admin::screen_url( 'approvals' ) ); ?>"><?php esc_html_e( 'Check again', 'gripmcp' ); ?></a>
+				</div>
+				<?php
+				// The script sends the ticked requests one at a time and shows each
+				// result in its row. Without it the form posts them all at once.
+				?>
+				<form
+					id="gripmcp-approvals-form"
+					method="post"
+					action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+					data-selected="<?php /* translators: %d: number of requests ticked. */ esc_attr_e( '%d selected', 'gripmcp' ); ?>"
+					data-progress="<?php /* translators: 1: which request is being handled, 2: how many there are. */ esc_attr_e( 'Working on %1$d of %2$d. Keep this page open.', 'gripmcp' ); ?>"
+					data-running="<?php esc_attr_e( 'Running…', 'gripmcp' ); ?>"
+					data-confirm="<?php esc_attr_e( 'Approve and run the selected actions? At least one of them cannot be undone from WordPress.', 'gripmcp' ); ?>"
+					data-finished="<?php esc_attr_e( 'Finished. Go back to your chat and tell your assistant, and it will pick up the results.', 'gripmcp' ); ?>"
+					data-stopped="<?php esc_attr_e( 'Stopped early. The requests without a result were not started.', 'gripmcp' ); ?>"
+					data-lost="<?php esc_attr_e( 'No clear answer came back, so this may or may not have run. Look at the site before trying it again.', 'gripmcp' ); ?>"
+				>
+				<?php wp_nonce_field( \GripMCP\Transport\Approval_Endpoint::ACTION_BULK, '_wpnonce', false ); ?>
+				<input type="hidden" name="action" value="<?php echo esc_attr( \GripMCP\Transport\Approval_Endpoint::ACTION_BULK ); ?>" />
+				<div class="gripmcp-approvals-bar">
+					<?php // Only the script can tick the others, so it shows this one. ?>
+					<label class="gripmcp-approvals-all" id="gripmcp-approvals-all-label" hidden>
+						<input type="checkbox" id="gripmcp-approvals-all" autocomplete="off" />
+						<span><?php esc_html_e( 'Select all', 'gripmcp' ); ?></span>
+					</label>
+					<span class="gripmcp-approvals-status" id="gripmcp-approvals-status" role="status" tabindex="-1"></span>
+					<button type="submit" class="gripmcp-button-quiet" name="decision" value="deny"><?php esc_html_e( 'Decline selected', 'gripmcp' ); ?></button>
+					<button type="submit" class="gripmcp-button-brand" name="decision" value="approve"><?php esc_html_e( 'Approve selected', 'gripmcp' ); ?></button>
+					<p class="gripmcp-approvals-high" id="gripmcp-approvals-high" hidden><?php esc_html_e( 'High-risk requests are left out of "Approve selected". Open Review to approve one.', 'gripmcp' ); ?></p>
 				</div>
 				<ul class="gripmcp-approvals-list">
 					<?php foreach ( $approvals as $gripmcp_request ) : ?>
@@ -1799,6 +1823,16 @@ RewriteRule ^(.*) - [E=HTTP_AUTHORIZATION:%1]
 						);
 						?>
 						<li class="gripmcp-approval">
+							<input
+								type="checkbox"
+								class="gripmcp-approval-pick"
+								name="approval_ids[]"
+								value="<?php echo esc_attr( $gripmcp_request_id ); ?>"
+								autocomplete="off"
+								aria-label="<?php echo esc_attr( sprintf( /* translators: %s: what the request does, e.g. 'Permanently delete the page "About" (#12)'. */ __( 'Select: %s', 'gripmcp' ), \GripMCP\Approvals\Action_Summary::text_of( $gripmcp_request ) ) ); ?>"
+								data-high="<?php echo \GripMCP\Transport\Approval_Endpoint::needs_acknowledgement( $gripmcp_request ) ? '1' : '0'; ?>"
+								data-final="<?php echo \GripMCP\Approvals\Action_Summary::UNDO_NO === $gripmcp_undo ? '1' : '0'; ?>"
+							/>
 							<div class="gripmcp-approval-body">
 								<p class="gripmcp-approval-action" id="gripmcp-approval-<?php echo esc_attr( $gripmcp_request_id ); ?>"><?php echo esc_html( \GripMCP\Approvals\Action_Summary::text_of( $gripmcp_request ) ); ?></p>
 								<?php if ( '' !== $gripmcp_via ) : ?>
@@ -1831,14 +1865,16 @@ RewriteRule ^(.*) - [E=HTTP_AUTHORIZATION:%1]
 										<span class="gripmcp-approval-fact<?php echo $gripmcp_left < 5 * MINUTE_IN_SECONDS ? ' is-soon' : ''; ?>"><?php echo esc_html( $gripmcp_expires ); ?></span>
 									</span>
 								</p>
+								<p class="gripmcp-approval-result" hidden></p>
 							</div>
-							<a class="gripmcp-button-brand gripmcp-approval-review" href="<?php echo esc_url( \GripMCP\Transport\Approval_Endpoint::page_url( $gripmcp_request_id, true ) ); ?>" aria-describedby="gripmcp-approval-<?php echo esc_attr( $gripmcp_request_id ); ?>">
+							<a class="gripmcp-button-quiet gripmcp-approval-review" href="<?php echo esc_url( \GripMCP\Transport\Approval_Endpoint::page_url( $gripmcp_request_id, true ) ); ?>" aria-describedby="gripmcp-approval-<?php echo esc_attr( $gripmcp_request_id ); ?>">
 								<?php esc_html_e( 'Review', 'gripmcp' ); ?>
 								<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
 							</a>
 						</li>
 					<?php endforeach; ?>
 				</ul>
+				</form>
 			</section>
 		<?php endif; ?>
 	</div>

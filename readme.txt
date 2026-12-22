@@ -2,9 +2,9 @@
 Contributors: akshay89
 Tags: mcp, ai, claude, model context protocol, assistant
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,7 +60,7 @@ For requests that take several steps, assistants that support in-chat panels (th
 
 GripMCP contacts other servers only in these cases:
 
-* **Freemius** (freemius.com), which sells and licenses the paid plans and, if you opt in, collects usage data for GripMCP. After activation GripMCP asks whether you want to opt in; skipping it sends nothing. If you opt in, Freemius receives your name and email, your site's address, title and language, your WordPress, PHP and GripMCP versions, whether GripMCP is active or uninstalled, and the list of your plugins and themes (you can untick this one on the opt-in screen), and GripMCP checks in with Freemius once a day while you stay opted in. Freemius is also contacted when you open the Upgrade page (it loads prices and the checkout, with no details about your site), buy a plan or activate a licence, or send the optional feedback form when you deactivate (anonymous by default). The Upgrade page also loads Google's analytics script ([privacy](https://policies.google.com/privacy)), which records nothing because GripMCP offers no trial. See GripMCP's [privacy policy](https://gripmcp.com/privacy-policy/) and [terms](https://gripmcp.com/terms/).
+* **Freemius** (freemius.com), which sells and licenses the paid plans and, if you opt in, collects usage data for GripMCP. After activation GripMCP asks whether you want to opt in; skipping it sends nothing. If you opt in, Freemius receives your name and the email shown on the opt-in screen (filled in from your WordPress account; you can change it there), your site's address, title and language, your WordPress, PHP and GripMCP versions, whether GripMCP is active or uninstalled, and the list of your plugins and themes (you can untick this one on the opt-in screen), and GripMCP checks in with Freemius once a day while you stay opted in. Freemius is also contacted when you open the Upgrade page (it loads prices and the checkout, with no details about your site), buy a plan or activate a licence, or send the optional feedback form when you deactivate (anonymous by default). The Upgrade page also loads Google's analytics script ([privacy](https://policies.google.com/privacy)), which records nothing because GripMCP offers no trial. See GripMCP's [privacy policy](https://gripmcp.com/privacy-policy/) and [terms](https://gripmcp.com/terms/).
 * **WordPress.org** (api.wordpress.org): Site Health's update check, the same request WordPress itself sends. [Privacy policy](https://wordpress.org/about/privacy/).
 * **A web address you or your assistant give**, to download a file into the Media Library.
 * **Your own site**, to load a page for the page-render check.
@@ -72,7 +72,7 @@ GripMCP contacts other servers only in these cases:
 3. Open **GripMCP** in the admin menu and switch the endpoint on with the switch at the top right. It saves as soon as you change it.
 4. Copy the endpoint address from the **Setup** tab.
 5. Connect your assistant:
-	* **Claude (web, desktop or mobile):** Settings → Connectors → Add custom connector, paste the address, then sign in to WordPress and approve.
+	* **Claude (web, desktop or mobile):** choose Add custom connector, paste the address, then sign in to WordPress and approve.
 	* **Config-file clients:** create a token under **Access** and use it as `Authorization: Bearer <token>`.
 6. Choose what the assistant may do under **Permissions**.
 
@@ -110,7 +110,7 @@ Yes, by default. On a site that is not served over HTTPS, the Setup tab shows a 
 
 = One-click connect does not work. What should I check? =
 
-Open **GripMCP → Activity → Connection diagnostics**. It lists every token issued and every refused request with the reason. One-click connect needs HTTPS and a site at the root of its domain, because the discovery documents must sit at `/.well-known/`. If a security plugin blocks `.well-known` paths, allow them. Sites in a subdirectory can connect with an access token instead.
+Open **GripMCP → Activity → Connection diagnostics**. It lists every token issued and every refused request with the reason. One-click connect needs HTTPS and a site at the root of its domain; sites in a subdirectory can connect with an access token instead. If it still fails, check that your host or security plugin isn't blocking `/.well-known/` or `/wp-json/gripmcp/`.
 
 = My host strips the Authorization header. =
 
@@ -134,7 +134,7 @@ Settings that stop every app from connecting, such as a switched-off endpoint, a
 
 = Which versions of WordPress and PHP does it support? =
 
-WordPress 6.2 or later, tested up to 7.1. PHP 7.4 or later, tested up to 8.5.
+WordPress 6.2 or later, tested up to 7.2. PHP 7.4 or later, tested up to 8.5.
 
 == Screenshots ==
 
@@ -146,6 +146,12 @@ WordPress 6.2 or later, tested up to 7.1. PHP 7.4 or later, tested up to 8.5.
 6. See connected apps and revoke access at any time.
 
 == Changelog ==
+
+= 1.0.3 =
+* Improvement: approve or decline several waiting requests at once on the Approvals tab. A high-risk request is still approved only on its own page.
+* Improvement: the opt-in screen lets you choose the email GripMCP updates go to.
+* Improvement: "Who can connect" shows Administrator as always allowed, with the other roles beside it.
+* Tested with WordPress 7.2.
 
 = 1.0.2 =
 * Fix: one-click connect now works on sites that redirect or block /.well-known/ addresses.
@@ -161,11 +167,3 @@ WordPress 6.2 or later, tested up to 7.1. PHP 7.4 or later, tested up to 8.5.
 
 = 1.0.0 =
 * Initial release.
-
-== Upgrade Notice ==
-
-= 1.0.2 =
-Fixes one-click connect on sites that block /.well-known/ addresses.
-
-= 1.0.1 =
-Security release: fixes the upload page's file name check and two access token issues. Please update.

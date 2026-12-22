@@ -4,7 +4,7 @@
  * Plugin Name:       GripMCP
  * Plugin URI:        https://gripmcp.com
  * Description:       Connect Claude and other AI assistants to WordPress over MCP. Every action runs as a real WordPress user, with that user's permissions.
- * Version:           1.0.2
+ * Version:           1.0.3
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            GripMCP
@@ -124,7 +124,7 @@ if ( function_exists( 'gripmcp_fs' ) ) {
         // Signal that the SDK was initiated.
         do_action( 'gripmcp_fs_loaded' );
     }
-    define( 'GRIPMCP_VERSION', '1.0.2' );
+    define( 'GRIPMCP_VERSION', '1.0.3' );
     define( 'GRIPMCP_FILE', __FILE__ );
     require __DIR__ . '/includes/bootstrap.php';
 }

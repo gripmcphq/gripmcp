@@ -626,7 +626,280 @@
 		box.focus( { preventScroll: true } );
 	}
 
+	/* ------------------------------------------------------- approvals */
+
+	// Decide the ticked requests one at a time, each in a request of its own,
+	// the way WordPress runs its bulk updates: a slow one cannot time out the
+	// rest, and each row says what happened to it.
+	function initApprovals() {
+		var form = document.getElementById( 'gripmcp-approvals-form' );
+		if ( ! form || ! window.fetch || ! window.URLSearchParams ) {
+			return;
+		}
+
+		var all     = document.getElementById( 'gripmcp-approvals-all' );
+		var status  = document.getElementById( 'gripmcp-approvals-status' );
+		var high    = document.getElementById( 'gripmcp-approvals-high' );
+		var approve = form.querySelector( 'button[value="approve"]' );
+		var decline = form.querySelector( 'button[value="deny"]' );
+		var picks   = Array.prototype.slice.call( form.querySelectorAll( '.gripmcp-approval-pick' ) );
+		var clicked = null;
+		var running = false;
+
+		function say( key ) {
+			return form.getAttribute( 'data-' + key ) || '';
+		}
+
+		// The boxes that can still be ticked, and the ticked ones among them.
+		function open() {
+			return picks.filter( function ( pick ) {
+				return ! pick.hidden;
+			} );
+		}
+
+		function ticked() {
+			return open().filter( function ( pick ) {
+				return pick.checked;
+			} );
+		}
+
+		function isHigh( pick ) {
+			return '1' === pick.getAttribute( 'data-high' );
+		}
+
+		// What can be pressed now. The status line is left alone while it
+		// still says how the last run ended.
+		function sync( keepStatus ) {
+			var left = open();
+			var now  = ticked();
+
+			document.getElementById( 'gripmcp-approvals-all-label' ).hidden = left.length < 2;
+			all.checked       = now.length > 0 && now.length === left.length;
+			all.indeterminate = now.length > 0 && now.length < left.length;
+			all.disabled      = running;
+			picks.forEach( function ( pick ) {
+				pick.disabled = running;
+			} );
+
+			decline.disabled = running || 0 === now.length;
+			approve.disabled = running || now.every( isHigh );
+			approve.hidden   = 0 === left.length;
+			decline.hidden   = 0 === left.length;
+			high.hidden      = running || ! now.some( isHigh );
+
+			if ( true !== keepStatus ) {
+				status.textContent = now.length ? say( 'selected' ).replace( '%d', now.length ) : '';
+			}
+		}
+
+		function result( pick, text, kind ) {
+			var line = pick.closest( '.gripmcp-approval' ).querySelector( '.gripmcp-approval-result' );
+			line.textContent = text;
+			line.className   = 'gripmcp-approval-result' + ( kind ? ' is-' + kind : '' );
+			line.hidden      = '' === text;
+		}
+
+		// A request that is no longer waiting keeps its row, with what became
+		// of it, and can be neither ticked nor opened.
+		function settle( pick ) {
+			var row = pick.closest( '.gripmcp-approval' );
+			pick.checked = false;
+			pick.hidden  = true;
+			row.classList.add( 'is-settled' );
+			row.querySelector( '.gripmcp-approval-review' ).hidden = true;
+		}
+
+		// The counts elsewhere on the screen: this list's heading, its tab, the
+		// line above the tabs and the bubbles on the menu (WordPress copies the
+		// menu title, bubble and all, into the heading of the fly-out submenu
+		// a folded menu shows).
+		function recount( reply ) {
+			var title   = document.getElementById( 'gripmcp-approvals-title' );
+			var notice  = document.getElementById( 'gripmcp-approvals-notice' );
+			var bubbles = document.querySelectorAll( '#toplevel_page_gripmcp .awaiting-mod' );
+			var count   = document.querySelector( '#gripmcp-tab-approvals .gripmcp-tab-count' );
+			var mark   = document.querySelector( '.gripmcp-approvals-head .gripmcp-approvals-mark' );
+
+			title.textContent = reply.title;
+
+			// It says nothing has changed yet.
+			document.getElementById( 'gripmcp-approvals-intro' ).hidden = true;
+
+			// Nothing left: the green tick the tab shows after a reload, in
+			// place of the shield and its "waiting" dot.
+			if ( mark && ! reply.waiting ) {
+				mark.className = 'gripmcp-approvals-empty-mark';
+				mark.firstElementChild.className = 'dashicons dashicons-yes-alt';
+			}
+
+			if ( count ) {
+				if ( reply.waiting ) {
+					count.querySelector( '[aria-hidden]' ).textContent = reply.waiting;
+					count.querySelector( '.screen-reader-text' ).textContent = reply.title;
+				} else {
+					count.parentNode.removeChild( count );
+				}
+			}
+
+			if ( notice ) {
+				if ( reply.waiting ) {
+					notice.querySelector( 'strong' ).textContent = reply.notice;
+				} else {
+					notice.parentNode.removeChild( notice );
+				}
+			}
+
+			Array.prototype.forEach.call( bubbles, function ( bubble ) {
+				if ( reply.waiting ) {
+					bubble.className = 'awaiting-mod count-' + reply.waiting;
+					bubble.querySelector( '.pending-count' ).textContent = reply.waiting;
+					bubble.querySelector( '.screen-reader-text' ).textContent = reply.title;
+				} else {
+					bubble.parentNode.removeChild( bubble );
+				}
+			} );
+		}
+
+		function send( pick, decision ) {
+			var body = new URLSearchParams();
+			body.append( 'action', form.querySelector( 'input[name="action"]' ).value );
+			body.append( '_wpnonce', form.querySelector( 'input[name="_wpnonce"]' ).value );
+			body.append( 'decision', decision );
+			body.append( 'approval_ids[]', pick.value );
+			body.append( 'reply', 'json' );
+
+			// form.action is the field named "action", not the address.
+			return window.fetch( form.getAttribute( 'action' ), {
+				method: 'POST',
+				credentials: 'same-origin',
+				body: body
+			} ).then( function ( response ) {
+				return response.text();
+			} ).then( function ( text ) {
+				// A site that prints PHP notices puts them before the answer.
+				var start = text.indexOf( '{"ok":' );
+				return JSON.parse( -1 === start ? '' : text.slice( start ) );
+			} );
+		}
+
+		function finish( message ) {
+			running = false;
+			picks.forEach( function ( pick ) {
+				pick.checked = false;
+			} );
+			sync( true );
+			status.textContent = message;
+			status.focus( { preventScroll: true } );
+		}
+
+		// Newest first on the screen; run in the order they were asked for,
+		// since a later one may rest on an earlier one.
+		function run( queue, decision, total ) {
+			var pick = queue.shift();
+
+			if ( ! pick ) {
+				finish( say( 'finished' ) );
+				return;
+			}
+
+			status.textContent = say( 'progress' )
+				.replace( '%1$d', total - queue.length )
+				.replace( '%2$d', total );
+			result( pick, say( 'running' ), '' );
+
+			send( pick, decision ).then( function ( reply ) {
+				if ( ! reply.ok ) {
+					result( pick, '', '' );
+					finish( reply.message + ' ' + say( 'stopped' ) );
+					return;
+				}
+
+				var item = reply.items[ 0 ];
+				result( pick, item.message, 'done' === item.outcome ? 'good' : ( 'failed' === item.outcome ? 'bad' : '' ) );
+				if ( -1 === [ 'needs_review', 'not_allowed', 'waiting' ].indexOf( item.outcome ) ) {
+					settle( pick );
+				}
+				recount( reply );
+				run( queue, decision, total );
+			} ).catch( function () {
+				// No answer that can be read: the connection dropped, or the
+				// call took the site down with it. Nothing more is started on
+				// a site in an unknown state.
+				result( pick, say( 'lost' ), 'bad' );
+				finish( say( 'stopped' ) );
+			} );
+		}
+
+		[ approve, decline ].forEach( function ( button ) {
+			button.addEventListener( 'click', function () {
+				clicked = button;
+			} );
+		} );
+
+		form.addEventListener( 'submit', function ( e ) {
+			var button   = e.submitter || clicked;
+			var decision = button ? button.value : '';
+			var queue    = ticked();
+			clicked      = null;
+
+			e.preventDefault();
+
+			if ( running || ! decision ) {
+				return;
+			}
+
+			if ( 'approve' === decision ) {
+				queue = queue.filter( function ( pick ) {
+					return ! isHigh( pick );
+				} );
+				if ( queue.some( function ( pick ) {
+					return '1' === pick.getAttribute( 'data-final' );
+				} ) && ! window.confirm( say( 'confirm' ) ) ) {
+					return;
+				}
+			}
+
+			if ( ! queue.length ) {
+				return;
+			}
+
+			running = true;
+			sync( true );
+			run( queue.reverse(), decision, queue.length );
+		} );
+
+		// Enter on a box would press the first button.
+		form.addEventListener( 'keydown', function ( e ) {
+			if ( 'Enter' === e.key && 'checkbox' === e.target.type ) {
+				e.preventDefault();
+			}
+		} );
+
+		all.addEventListener( 'change', function () {
+			open().forEach( function ( pick ) {
+				pick.checked = all.checked;
+			} );
+			sync();
+		} );
+
+		picks.forEach( function ( pick ) {
+			pick.addEventListener( 'change', function () {
+				sync();
+			} );
+		} );
+
+		window.addEventListener( 'beforeunload', function ( e ) {
+			if ( running ) {
+				e.preventDefault();
+				e.returnValue = '';
+			}
+		} );
+
+		sync();
+	}
+
 	document.addEventListener( 'DOMContentLoaded', function () {
+		initApprovals();
 		initCopy();
 		initTabs();
 		initNewToken();

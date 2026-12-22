@@ -13,7 +13,6 @@ declare( strict_types=1 );
 namespace GripMCP\Admin;
 
 use GripMCP\Approvals\Approval_Gate;
-use GripMCP\Approvals\Approval_Request;
 use GripMCP\Auth\Token_Repository;
 use GripMCP\Licensing\Plans;
 use GripMCP\OAuth\Event_Log;
@@ -176,17 +175,7 @@ final class Admin {
 			return $this->waiting;
 		}
 
-		$this->waiting = array();
-
-		if ( ! $this->approvals_open() ) {
-			return $this->waiting;
-		}
-
-		foreach ( Approval_Request::pending() as $request ) {
-			if ( Approval_Request::seconds_left( $request ) > 0 && Approval_Endpoint::may_decide( $request ) ) {
-				$this->waiting[] = $request;
-			}
-		}
+		$this->waiting = $this->approvals_open() ? Approval_Endpoint::waiting() : array();
 
 		return $this->waiting;
 	}

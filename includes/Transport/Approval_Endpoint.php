@@ -51,6 +51,18 @@ final class Approval_Endpoint {
 	private const ACTION_DECIDE = 'gripmcp_approval_decide';
 
 	/**
+	 * admin-post action that decides the requests ticked on the GripMCP
+	 * screen, and the name of its nonce.
+	 */
+	public const ACTION_BULK = 'gripmcp_approvals_decide';
+
+	/**
+	 * Seconds after which a list sent in one go starts no further call, so it
+	 * ends well inside the 30 seconds PHP allows by default.
+	 */
+	private const BULK_SECONDS = 15;
+
+	/**
 	 * Capability required when a held call did not declare one of its own.
 	 */
 	private const FALLBACK_CAPABILITY = 'manage_options';
@@ -104,6 +116,8 @@ final class Approval_Endpoint {
 		add_action( 'admin_post_nopriv_' . self::ACTION_PAGE, array( $this, 'require_login' ) );
 		add_action( 'admin_post_' . self::ACTION_DECIDE, array( $this, 'handle_decision' ) );
 		add_action( 'admin_post_nopriv_' . self::ACTION_DECIDE, array( $this, 'require_login' ) );
+		add_action( 'admin_post_' . self::ACTION_BULK, array( $this, 'handle_bulk_decision' ) );
+		add_action( 'admin_post_nopriv_' . self::ACTION_BULK, array( $this, 'require_login_bulk' ) );
 	}
 
 	/**
@@ -272,53 +286,121 @@ final class Approval_Endpoint {
 			$this->gone( $approval_id );
 		}
 
-		if ( ! self::may_decide( $request ) ) {
-			$this->shell(
-				__( 'Not allowed', 'gripmcp' ),
-				__( 'Your account cannot approve this request.', 'gripmcp' )
-			);
-		}
-
 		$text     = Action_Summary::text_of( $request );
 		$decision = isset( $_POST['decision'] ) && 'approve' === $_POST['decision'] ? 'approved' : 'denied';
+		$settled  = $this->settle( $approval_id, $request, $decision, ! empty( $_POST['impact_ack'] ) );
+
+		switch ( $settled['outcome'] ) {
+			case 'not_allowed':
+				$this->shell(
+					__( 'Not allowed', 'gripmcp' ),
+					__( 'Your account cannot approve this request.', 'gripmcp' )
+				);
+				break;
+
+			case 'needs_review':
+				$this->shell(
+					__( 'Please confirm first', 'gripmcp' ),
+					sprintf(
+						/* translators: %s: what the call does, e.g. 'Permanently delete the page "About" (#12)'. */
+						__( 'This was flagged as high risk: %s. Go back, read what the impact check found, and tick the box to confirm before approving. Nothing was changed.', 'gripmcp' ),
+						$text
+					)
+				);
+				break;
+
+			case 'expired':
+				$this->shell(
+					__( 'Request expired', 'gripmcp' ),
+					sprintf(
+						/* translators: %s: what the call was to do, e.g. 'Permanently delete the page "About" (#12)'. */
+						__( 'This request expired before anyone decided, so nothing was changed: %s. Ask your assistant to try again if you still want it.', 'gripmcp' ),
+						$text
+					)
+				);
+				break;
+
+			case 'taken':
+				$this->shell(
+					__( 'Already decided', 'gripmcp' ),
+					sprintf(
+						/* translators: %s: what the call does, e.g. 'Permanently delete the page "About" (#12)'. */
+						__( 'Someone decided this request first: %s. Nothing was changed by this click.', 'gripmcp' ),
+						$text
+					)
+				);
+				break;
+
+			case 'failed':
+				$this->shell(
+					__( 'Approved, but it failed', 'gripmcp' ),
+					sprintf(
+						/* translators: 1: what the call was to do, e.g. 'Permanently delete the page "About" (#12)', 2: error message. */
+						__( 'Could not complete: %1$s. Reason: %2$s', 'gripmcp' ),
+						$text,
+						$settled['reason']
+					)
+				);
+				break;
+
+			case 'done':
+				$this->shell(
+					__( 'Approved and done', 'gripmcp' ),
+					sprintf(
+						/* translators: %s: what was done, e.g. 'Permanently deleted the page "About" (#12).' */
+						__( '%s Go back to your chat and tell your assistant it is done — it will pick up the result. You can close this tab.', 'gripmcp' ),
+						Action_Summary::done_of( $request )
+					)
+				);
+				break;
+
+			default:
+				$this->shell(
+					__( 'Declined', 'gripmcp' ),
+					sprintf(
+						/* translators: %s: what the call was to do, e.g. 'Permanently delete the page "About" (#12)'. */
+						__( 'You declined, so nothing was changed: %s. You can close this tab.', 'gripmcp' ),
+						$text
+					)
+				);
+		}
+	}
+
+	/**
+	 * Decide one held call for the signed-in user and, when approved, run it.
+	 * Every way of deciding goes through here, so the approval page and the
+	 * list on the GripMCP screen hold a person to the same checks.
+	 *
+	 * @param string               $approval_id  Approval id.
+	 * @param array<string, mixed> $request      Stored request.
+	 * @param string               $decision     approved|denied.
+	 * @param bool                 $acknowledged Whether the person ticked that they
+	 *                                           read the impact check.
+	 * @return array{outcome: string, reason: string} outcome: not_allowed,
+	 *                needs_review, expired, taken, failed, done or declined.
+	 *                reason: why it failed, or ''.
+	 */
+	private function settle( string $approval_id, array $request, string $decision, bool $acknowledged ): array {
+		if ( ! self::may_decide( $request ) ) {
+			return self::outcome( 'not_allowed' );
+		}
 
 		// A high-risk call is only approved by someone who ticked that they read
 		// the impact check. The checkbox is required in the form; this holds
-		// even if the form is bypassed.
-		if ( 'approved' === $decision && $this->needs_acknowledgement( $request ) && empty( $_POST['impact_ack'] ) ) {
-			$this->shell(
-				__( 'Please confirm first', 'gripmcp' ),
-				sprintf(
-					/* translators: %s: what the call does, e.g. 'Permanently delete the page "About" (#12)'. */
-					__( 'This was flagged as high risk: %s. Go back, read what the impact check found, and tick the box to confirm before approving. Nothing was changed.', 'gripmcp' ),
-					$text
-				)
-			);
+		// even if the form is bypassed, and for the list, which has no such box.
+		if ( 'approved' === $decision && ! $acknowledged && self::needs_acknowledgement( $request ) ) {
+			return self::outcome( 'needs_review' );
 		}
 
 		// Its window closed while the page was open; decide() refuses it too.
 		if ( 'pending' === ( $request['status'] ?? '' ) && Approval_Request::seconds_left( $request ) <= 0 ) {
-			$this->shell(
-				__( 'Request expired', 'gripmcp' ),
-				sprintf(
-					/* translators: %s: what the call was to do, e.g. 'Permanently delete the page "About" (#12)'. */
-					__( 'This request expired before anyone decided, so nothing was changed: %s. Ask your assistant to try again if you still want it.', 'gripmcp' ),
-					$text
-				)
-			);
+			return self::outcome( 'expired' );
 		}
 
-		$decided  = Approval_Request::decide( $approval_id, $decision, get_current_user_id() );
+		$decided = Approval_Request::decide( $approval_id, $decision, get_current_user_id() );
 
 		if ( null === $decided ) {
-			$this->shell(
-				__( 'Already decided', 'gripmcp' ),
-				sprintf(
-					/* translators: %s: what the call does, e.g. 'Permanently delete the page "About" (#12)'. */
-					__( 'Someone decided this request first: %s. Nothing was changed by this click.', 'gripmcp' ),
-					$text
-				)
-			);
+			return self::outcome( 'taken' );
 		}
 
 		/**
@@ -331,45 +413,196 @@ final class Approval_Endpoint {
 		 */
 		do_action( 'gripmcp/approval_decided', $approval_id, $decision, (string) ( $request['tool'] ?? '' ), get_current_user_id() );
 
-		if ( 'approved' === $decision ) {
-			$container = Plugin::instance()->container();
-			$result    = Approval_Runner::run(
-				$approval_id,
-				$decided,
-				$container->get( Tool_Registry::class ),
-				$container->get( Logger::class )
-			);
+		if ( 'approved' !== $decision ) {
+			return self::outcome( 'declined' );
+		}
 
-			if ( $result->is_error() ) {
-				$this->shell(
-					__( 'Approved, but it failed', 'gripmcp' ),
-					sprintf(
-						/* translators: 1: what the call was to do, e.g. 'Permanently delete the page "About" (#12)', 2: error message. */
-						__( 'Could not complete: %1$s. Reason: %2$s', 'gripmcp' ),
-						$text,
-						$this->excerpt( $result->get_text() )
-					)
-				);
+		$container = Plugin::instance()->container();
+		$result    = Approval_Runner::run(
+			$approval_id,
+			$decided,
+			$container->get( Tool_Registry::class ),
+			$container->get( Logger::class )
+		);
+
+		return $result->is_error()
+			? self::outcome( 'failed', $this->excerpt( $result->get_text() ) )
+			: self::outcome( 'done' );
+	}
+
+	/**
+	 * What settle() returns.
+	 *
+	 * @param string $outcome Outcome.
+	 * @param string $reason  Why it failed, or ''.
+	 * @return array{outcome: string, reason: string}
+	 */
+	private static function outcome( string $outcome, string $reason = '' ): array {
+		return array(
+			'outcome' => $outcome,
+			'reason'  => $reason,
+		);
+	}
+
+	/**
+	 * Decide the requests ticked on the GripMCP screen's list.
+	 *
+	 * The screen's script sends them one at a time (reply=json) and shows each
+	 * result in its row, the way WordPress runs its own bulk updates: a slow
+	 * or broken call costs only itself, and runs alone in its request exactly
+	 * as it does from the approval page. Without the script the form posts all
+	 * of them here at once; then no new call is started once BULK_SECONDS have
+	 * passed, and what is left simply goes on waiting.
+	 */
+	public function handle_bulk_decision(): void {
+		nocache_headers();
+
+		// Anything a plugin prints while a call runs would break the reply.
+		$level = ob_get_level();
+		ob_start();
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- only picks the form of the answer; the nonce is checked below.
+		$json = isset( $_POST['reply'] ) && 'json' === $_POST['reply'];
+
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+
+		if ( ! wp_verify_nonce( $nonce, self::ACTION_BULK ) ) {
+			$this->bulk_refused( $json, __( 'This page has been open too long. Reload it and try again.', 'gripmcp' ) );
+		}
+
+		if ( ! $this->feature_available() ) {
+			$this->bulk_refused( $json, __( 'This site is not holding tool calls for approval.', 'gripmcp' ) );
+		}
+
+		// Anything but a clear yes or no decides nothing.
+		$choice    = isset( $_POST['decision'] ) ? sanitize_key( wp_unslash( $_POST['decision'] ) ) : '';
+		$decisions = array(
+			'approve' => 'approved',
+			'deny'    => 'denied',
+		);
+		$ids       = isset( $_POST['approval_ids'] ) && is_array( $_POST['approval_ids'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['approval_ids'] ) )
+			: array();
+		$ids       = array_values( array_unique( array_filter( $ids, array( Approval_Request::class, 'is_valid_id' ) ) ) );
+
+		if ( empty( $ids ) || ! isset( $decisions[ $choice ] ) ) {
+			$this->bulk_refused( $json, __( 'Nothing was selected.', 'gripmcp' ) );
+		}
+
+		// The list shows the newest first; calls run in the order they were
+		// asked for, since a later one may rest on an earlier one.
+		$ids     = array_reverse( $ids );
+		$started = microtime( true );
+		$items   = array();
+
+		foreach ( $ids as $approval_id ) {
+			if ( ! empty( $items ) && microtime( true ) - $started > self::BULK_SECONDS ) {
+				$outcome = self::outcome( 'waiting' );
+				$request = (array) Approval_Request::get( $approval_id );
+			} else {
+				$request = Approval_Request::get( $approval_id );
+				$outcome = null === $request
+					? self::outcome( 'gone' )
+					: $this->settle( $approval_id, $request, $decisions[ $choice ], false );
+				$request = (array) $request;
 			}
 
-			$this->shell(
-				__( 'Approved and done', 'gripmcp' ),
-				sprintf(
-					/* translators: %s: what was done, e.g. 'Permanently deleted the page "About" (#12).' */
-					__( '%s Go back to your chat and tell your assistant it is done — it will pick up the result. You can close this tab.', 'gripmcp' ),
-					Action_Summary::done_of( $request )
+			$items[] = array(
+				'id'      => $approval_id,
+				'outcome' => $outcome['outcome'],
+				'action'  => empty( $request ) || 'not_allowed' === $outcome['outcome'] ? '' : Action_Summary::text_of( $request ),
+				'message' => self::bulk_message( $outcome, $request ),
+			);
+		}
+
+		while ( ob_get_level() > $level && ob_end_clean() ) {
+			continue;
+		}
+
+		if ( $json ) {
+			$waiting = count( self::waiting() );
+
+			wp_send_json(
+				array(
+					'ok'      => true,
+					'items'   => $items,
+					'waiting' => $waiting,
+					'title'   => self::waiting_title( $waiting ),
+					'notice'  => self::waiting_notice( $waiting ),
 				)
 			);
 		}
 
+		$this->note_origin( self::FROM_LIST );
 		$this->shell(
-			__( 'Declined', 'gripmcp' ),
-			sprintf(
-				/* translators: %s: what the call was to do, e.g. 'Permanently delete the page "About" (#12)'. */
-				__( 'You declined, so nothing was changed: %s. You can close this tab.', 'gripmcp' ),
-				$text
-			)
+			__( 'Your decisions', 'gripmcp' ),
+			__( 'Here is what happened to each request. Go back to your chat and tell your assistant, and it will pick up the results.', 'gripmcp' ),
+			$items
 		);
+	}
+
+	/**
+	 * Answer a logged-out visitor who sent the list: the script is told so,
+	 * and the plain form goes through the login form.
+	 */
+	public function require_login_bulk(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- only picks the form of the answer; nothing is decided here.
+		if ( isset( $_POST['reply'] ) && 'json' === $_POST['reply'] ) {
+			$this->bulk_refused( true, __( 'You are signed out. Reload this page, sign in and try again.', 'gripmcp' ) );
+		}
+
+		wp_safe_redirect( wp_login_url( Admin::screen_url( 'approvals' ) ) );
+		exit;
+	}
+
+	/**
+	 * Say why none of the ticked requests was decided, and stop.
+	 *
+	 * @param bool   $json    Whether the screen's script asked.
+	 * @param string $message Reason.
+	 */
+	private function bulk_refused( bool $json, string $message ): void {
+		if ( $json ) {
+			wp_send_json(
+				array(
+					'ok'      => false,
+					'message' => $message,
+				)
+			);
+		}
+
+		$this->note_origin( self::FROM_LIST );
+		$this->shell( __( 'Nothing was changed', 'gripmcp' ), $message );
+	}
+
+	/**
+	 * One line on what happened to a request decided from the list.
+	 *
+	 * @param array{outcome: string, reason: string} $outcome From settle(), or
+	 *                                                        gone or waiting.
+	 * @param array<string, mixed>                   $request Stored request.
+	 */
+	private static function bulk_message( array $outcome, array $request ): string {
+		switch ( $outcome['outcome'] ) {
+			case 'done':
+				/* translators: %s: what was done, e.g. 'Permanently deleted the page "About" (#12).' */
+				return sprintf( __( 'Approved. %s', 'gripmcp' ), Action_Summary::done_of( $request ) );
+			case 'failed':
+				/* translators: %s: error message. */
+				return sprintf( __( 'Approved, but it failed: %s', 'gripmcp' ), $outcome['reason'] );
+			case 'declined':
+				return __( 'Declined. Nothing was changed.', 'gripmcp' );
+			case 'needs_review':
+				return __( 'Not approved: it is high risk, so open Review to read what the impact check found first.', 'gripmcp' );
+			case 'not_allowed':
+				return __( 'Your account cannot approve this request.', 'gripmcp' );
+			case 'taken':
+				return __( 'Someone decided this request first. Nothing was changed by this click.', 'gripmcp' );
+			case 'waiting':
+				return __( 'Not started, because the ones before it took a while. It is still waiting for your approval.', 'gripmcp' );
+			default:
+				return __( 'This request is no longer waiting, so nothing was changed. Ask your assistant to try again if you still want it.', 'gripmcp' );
+		}
 	}
 
 	/**
@@ -425,6 +658,53 @@ final class Approval_Endpoint {
 	}
 
 	/**
+	 * The requests waiting that the signed-in user can decide, newest first.
+	 *
+	 * @return array<int, array<string, mixed>> Each entry carries its `id`.
+	 */
+	public static function waiting(): array {
+		$waiting = array();
+
+		foreach ( Approval_Request::pending() as $request ) {
+			if ( Approval_Request::seconds_left( $request ) > 0 && self::may_decide( $request ) ) {
+				$waiting[] = $request;
+			}
+		}
+
+		return $waiting;
+	}
+
+	/**
+	 * The heading of the list on the GripMCP screen.
+	 *
+	 * @param int $count How many requests wait.
+	 */
+	public static function waiting_title( int $count ): string {
+		if ( 0 === $count ) {
+			return __( 'Nothing is waiting for your approval', 'gripmcp' );
+		}
+
+		return sprintf(
+			/* translators: %d: number of actions waiting for approval. */
+			_n( '%d action is waiting for your approval', '%d actions are waiting for your approval', $count, 'gripmcp' ),
+			$count
+		);
+	}
+
+	/**
+	 * The line above the tabs of the GripMCP screen.
+	 *
+	 * @param int $count How many requests wait.
+	 */
+	public static function waiting_notice( int $count ): string {
+		return sprintf(
+			/* translators: %d: number of actions waiting for approval. */
+			_n( '%d action is waiting for your approval.', '%d actions are waiting for your approval.', $count, 'gripmcp' ),
+			$count
+		);
+	}
+
+	/**
 	 * Whether the signed-in user may see and decide a request.
 	 *
 	 * They need the capability the call needs. An approved call runs as the
@@ -476,10 +756,11 @@ final class Approval_Endpoint {
 
 	/**
 	 * Whether approving a request needs the "I read the impact check" tick.
+	 * Public so the GripMCP screen can say which ones its list cannot approve.
 	 *
 	 * @param array<string, mixed> $request Stored request.
 	 */
-	private function needs_acknowledgement( array $request ): bool {
+	public static function needs_acknowledgement( array $request ): bool {
 		return isset( $request['impact']['level'] ) && Impact_Check::HIGH === $request['impact']['level'];
 	}
 
@@ -499,7 +780,7 @@ final class Approval_Endpoint {
 		$impact    = isset( $request['impact'] ) && is_array( $request['impact'] ) ? Impact_Check::display( $request['impact'] ) : array();
 		$findings  = $impact['findings'] ?? array();
 		$level     = (string) ( $impact['level'] ?? Impact_Check::NONE );
-		$must_ack  = $this->needs_acknowledgement( $request );
+		$must_ack  = self::needs_acknowledgement( $request );
 		$via       = Action_Summary::via_of( $request );
 		$undo      = Action_Summary::undo_of( $request );
 
@@ -643,10 +924,13 @@ if ( $must_ack ) {
 	 * A minimal status page. Mirrors the upload endpoint's shell so the two
 	 * browser-facing flows look like one product.
 	 *
-	 * @param string $title   Title, plain text.
-	 * @param string $message Message, plain text.
+	 * @param string                            $title   Title, plain text.
+	 * @param string                            $message Message, plain text.
+	 * @param array<int, array<string, string>> $items   Requests decided together,
+	 *                                                   each with its action and
+	 *                                                   message.
 	 */
-	private function shell( string $title, string $message ): void {
+	private function shell( string $title, string $message, array $items = array() ): void {
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=utf-8' );
 
@@ -655,6 +939,17 @@ if ( $must_ack ) {
 		echo '<title>' . esc_html( $title ) . '</title>';
 		Page_Assets::style( 'gripmcp-page-shell', 'page-shell.css' );
 		echo '</head><body><div class="b"><img src="' . esc_url( GRIPMCP_URL . 'assets/img/gripmcp-lockup.svg' ) . '" alt=""><h1>' . esc_html( $title ) . '</h1><p>' . esc_html( $message ) . '</p>';
+		if ( ! empty( $items ) ) {
+			echo '<ul class="results">';
+			foreach ( $items as $item ) {
+				echo '<li>';
+				if ( '' !== $item['action'] ) {
+					echo '<strong>' . esc_html( $item['action'] ) . '</strong> ';
+				}
+				echo esc_html( $item['message'] ) . '</li>';
+			}
+			echo '</ul>';
+		}
 		// Someone who came from the list on the GripMCP screen goes back to it,
 		// where what they just decided is no longer waiting.
 		if ( '' !== $this->back ) {

@@ -1,0 +1,45 @@
+/**
+ * GripMCP — the email field on Freemius's opt-in screen
+ * (Admin\Optin_Email, assets/js/optin-email.js).
+ */
+#fs_connect .gripmcp-optin-email {
+	margin: 16px 0 4px;
+	text-align: left;
+}
+
+#fs_connect .gripmcp-optin-email[hidden],
+#fs_connect .gripmcp-optin-email-error[hidden] {
+	display: none;
+}
+
+#fs_connect .gripmcp-optin-email label {
+	display: block;
+	margin-bottom: 6px;
+	font-weight: 600;
+}
+
+#fs_connect .gripmcp-optin-email input[type="email"] {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	padding: 6px 10px;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+#fs_connect .gripmcp-optin-email input[aria-invalid="true"] {
+	border-color: #d63638;
+	box-shadow: 0 0 0 1px #d63638;
+}
+
+#fs_connect .fs-content p.gripmcp-optin-email-hint {
+	margin: 6px 0 0;
+	color: #646970;
+	font-size: 13px;
+}
+
+#fs_connect .fs-content p.gripmcp-optin-email-error {
+	margin: 6px 0 0;
+	color: #d63638;
+	font-size: 13px;
+}

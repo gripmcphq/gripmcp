@@ -15,6 +15,7 @@ namespace GripMCP;
 
 use GripMCP\Admin\Admin;
 use GripMCP\Admin\Freemius_Screens;
+use GripMCP\Admin\Optin_Email;
 use GripMCP\Admin\Plugin_Copies;
 use GripMCP\Auth\Authenticator;
 use GripMCP\Auth\Bearer_Token_Provider;
@@ -314,6 +315,10 @@ final class Plugin {
 			// GripMCP's header and look on Freemius's Account and Contact Us
 			// pages.
 			Freemius_Screens::register();
+
+			// Freemius's opt-in screen: the person opting in chooses the email
+			// updates go to (a shared or borrowed login has someone else's).
+			Optin_Email::register();
 
 			// "Reconnect to see the new tools" after a plugin such as
 			// Elementor adds a tool group.
